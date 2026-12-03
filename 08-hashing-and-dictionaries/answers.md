@@ -27,7 +27,7 @@ Indices: `12%5=2`, `7%5=2`, `15%5=0`, `22%5=2`, `3%5=3`, `17%5=2`. Front-inserti
 3. Search `2`: probes slot `2` (`12 != 2`), slot `3` (`DELETED`, keep probing!), slot `4` (`17 != 2`), wraps to slot `0` (`2 == 2` -> `true` in 4 probes). Had step 2 written `EMPTY` into slot `3`, search would stop at slot `3` and falsely return `false`!
 
 ### Problem 3: Load Factor & Ordering Trade-Off
-1. Bucket capacities double: `8 -> 16 -> 32 -> ... -> 131,072` (since $100,000 / 0.75 \approx 133,333$, actually `131,072 * 0.75 = 98,304`, so one more double to `262,144`!). Total `rehash_double` calls: **15** times out of `100,000` inserts! Even summing every rehash copy, total rehash node moves are less than $200,000$ ($O(n)$ total amortized!).
+1. Bucket capacities double: `8 -> 16 -> 32 -> ... -> 131,072` (since $100,000 / 0.75 = 133,333$ and $131,072 \times 0.75 = 98,304$, one more double to `262,144`!). Total `rehash_double` calls: **15** times out of `100,000` inserts! Even summing every rehash copy, total rehash node moves are less than $200,000$ ($O(n)$ total amortized!).
 2. A good hash function deliberately *scatters* nearby keys across unrelated buckets, erasing sorted order. Printing keys in sorted order from a hash table requires extracting all $n$ keys and sorting them in $O(n \log n)$, whereas a BST already maintains sorted order in $O(n)$ via in-order traversal.
 
 ---
@@ -97,8 +97,11 @@ void dict_increment(IntDict *d, const char *key) {
 ### Problem 7: `ProbeSet` with Tombstones
 
 ```c
-// pset_contains(ps, key) stops ONLY on SLOT_EMPTY, skipping SLOT_DELETED
-// tombstones so keys pushed past a deleted slot remain reachable!
+// pset_contains(ps, key) reports whether key is stored in ps.
+// Stops ONLY on SLOT_EMPTY, skipping SLOT_DELETED tombstones so keys
+// pushed past a deleted slot remain reachable!
+// requires: ps != NULL
+// time: O(cap)
 bool pset_contains(const ProbeSet *ps, int key) {
   assert(ps != NULL);
   int start = hash_int(key, ps->cap);
@@ -114,8 +117,14 @@ bool pset_contains(const ProbeSet *ps, int key) {
   return false;
 }
 
-// pset_insert(ps, key) inserts key in the first EMPTY or DELETED slot if not
-// already present (must still scan past DELETED to check for duplicates!).
+// pset_insert(ps, key) inserts key in the first EMPTY or DELETED slot if
+// not already present (must still scan past DELETED to check for
+// duplicates!). Returns false if key is already present OR if the
+// fixed-capacity table is completely full (no EMPTY and no DELETED slot
+// anywhere in the probe sequence).
+// requires: ps != NULL
+// effects: mutates ps (may refill a DELETED tombstone slot!)
+// time: O(cap)
 bool pset_insert(ProbeSet *ps, int key) {
   assert(ps != NULL);
   int start = hash_int(key, ps->cap);
@@ -144,6 +153,12 @@ bool pset_insert(ProbeSet *ps, int key) {
   return false; // table completely full
 }
 
+// pset_remove(ps, key) marks the slot holding key as SLOT_DELETED (a
+// tombstone) without clearing its key bytes. Returns true if key was
+// found and tombstoned, false if key is absent.
+// requires: ps != NULL
+// effects: mutates ps (tombstones are only cleared by a rebuild/rehash!)
+// time: O(cap)
 bool pset_remove(ProbeSet *ps, int key) {
   assert(ps != NULL);
   int start = hash_int(key, ps->cap);
@@ -163,6 +178,8 @@ bool pset_remove(ProbeSet *ps, int key) {
 
 Watch the subtlety in `pset_insert`: you **cannot** insert immediately at the first `SLOT_DELETED` slot you hit! Why? Because a duplicate copy of `key` might sit two slots further down past that tombstone! Save `first_tomb`, continue probing until `SLOT_EMPTY` (confirming `key` is truly absent), and *then* place `key` into `first_tomb`.
 
+Note also the return-`false` contract: `pset_insert` returns `false` both when `key` is already present and when the fixed-capacity table is completely full (every slot `OCCUPIED` or `DELETED`). Repeated delete/insert churn leaves `SLOT_DELETED` tombstones behind until a rehash or full rebuild clears them all at once, which is exactly why production open-addressing tables rehash on tombstone count as well as on load factor.
+
 ### Problem 8: `two_sum_hash`
 
 ```c
@@ -175,9 +192,11 @@ bool two_sum_hash(const int a[], int len, int target,
   }
   ProbeSet *seen = pset_create(len * 2 + 1);
   for (int i = 0; i < len; ++i) {
-    int need = target - a[i];
-    if (pset_contains(seen, need)) {
-      *out_a = need;
+    // long long guards the subtraction: target - a[i] can overflow int!
+    long long need = (long long)target - a[i];
+    if (need >= INT_MIN && need <= INT_MAX
+        && pset_contains(seen, (int)need)) {
+      *out_a = (int)need;
       *out_b = a[i];
       pset_destroy(seen);
       return true;
@@ -189,4 +208,4 @@ bool two_sum_hash(const int a[], int len, int target,
 }
 ```
 
-Allocating `len * 2 + 1` buckets keeps the load factor $\le 0.5$ cleanly, guaranteeing $O(1)$ expected checks per element without needing rehashing inside `ProbeSet`, and freeing `seen` on *both* return paths (`true` and `false`) prevents leaks.
+Allocating `len * 2 + 1` buckets keeps the load factor $\le 0.5$ cleanly, guaranteeing $O(1)$ expected checks per element without needing rehashing inside `ProbeSet`, and freeing `seen` on *both* return paths (`true` and `false`) prevents leaks. The `long long` `need` closes an integer-overflow hole: `target - a[i]` overflows `int` when the two operands point at opposite extremes (for example `target = INT_MIN` and `a[i] = INT_MAX`), which is Undefined Behavior in C! Computing in `long long` and probing only when `need` fits back into `[INT_MIN, INT_MAX]` keeps every arithmetic step defined. The tests cover both shapes: `{INT_MAX, -1, 5}` with `target = INT_MIN` returns `false` cleanly, and the same array with `target = INT_MAX - 1` finds the pair `INT_MAX + (-1)`.

@@ -41,6 +41,7 @@ Trace `gcd_iter(48, 18)`: `(48, 18) -> (18, 12) -> (12, 6) -> (6, 0)` -> returns
 // power_mod(base, exp, mod) computes (base^exp) % mod in [0, mod - 1].
 // requires: exp >= 0, mod >= 1
 // time: O(log exp)
+// Both products promote to long long, so any mod in [1, INT_MAX] is safe.
 int power_mod(int base, int exp, int mod) {
   assert(exp >= 0);
   assert(mod >= 1);
@@ -51,9 +52,9 @@ int power_mod(int base, int exp, int mod) {
   }
   while (exp > 0) {
     if (exp % 2 == 1) {
-      result = (result * b) % mod;
+      result = (int)(((long long)result * b) % mod);
     }
-    b = (b * b) % mod;
+    b = (int)(((long long)b * b) % mod);
     exp /= 2;
   }
   return result;
@@ -63,6 +64,7 @@ int power_mod(int base, int exp, int mod) {
 Two subtleties here:
 - `int result = 1 % mod;` handles the edge case `mod == 1`, where anything modulo `1` must be `0`, even when `exp == 0`!
 - Normalizing `b` into `[0, mod - 1]` up front fixes negative inputs like `(-3)^3 mod 5`: `b` starts at `-3 + 5 = 2`, and `2^3 mod 5 = 3`.
+- Both multiplications run in `long long` (`((long long)result * b) % mod` and `((long long)b * b) % mod`), so any `mod` in `[1, INT_MAX]` stays overflow-free: `46341^2 = 2,147,488,281` exceeds `INT_MAX` by exactly `4634`, and `assert(power_mod(46341, 2, 2147483647) == 4634)` pins that boundary down.
 
 ### Problem 3: `count_collatz_steps`
 

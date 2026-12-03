@@ -1,6 +1,6 @@
 // 07-linked-structures/02-structures-demo.c
 // Client exercising opaque LQueue and BST ADTs.
-// Compile: clang -std=c99 -Wall -Wextra -Werror -pedantic \
+// Compile: clang -std=c99 -Wall -Wextra -Werror -pedantic
 //          lqueue.c bst.c 02-structures-demo.c
 
 #include <assert.h>

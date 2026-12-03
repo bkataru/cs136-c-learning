@@ -1,6 +1,6 @@
 // 08-hashing-and-dictionaries/01-hash-tables.c
 // Client exercising HashSet ADT (separate chaining + rehashing).
-// Compile: clang -std=c99 -Wall -Wextra -Werror -pedantic \
+// Compile: clang -std=c99 -Wall -Wextra -Werror -pedantic
 //          hashset.c 01-hash-tables.c
 
 #include <assert.h>

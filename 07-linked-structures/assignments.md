@@ -46,7 +46,7 @@ Write `struct lnode *llist_remove_all(struct lnode *head, int target)` unlinking
 Example: `[5 -> 1 -> 5 -> 2 -> 5]` removing `5` becomes `[1 -> 2]`.
 
 ### Problem 6: `llist_merge_sorted` *(medium-challenge)*
-Write `struct lnode *llist_merge_sorted(struct lnode *a, struct lnode *b)` splicing two sorted non-decreasing linked lists into one sorted list in **$O(|a| + |b|)$ time and $O(1)$ extra space** (rewire existing nodes directly without calling `malloc`!). Hint: start with a stack-allocated dummy head `struct lnode dummy = {0, NULL};` and return `dummy.next`.
+Write `struct lnode *llist_merge_sorted(struct lnode *a, struct lnode *b)` splicing two sorted non-decreasing linked lists into one sorted list in **$O(|a| + |b|)$ time and $O(1)$ extra space** (rewire existing nodes directly without calling `malloc`!). The merge consumes both lists: reusing their nodes means the caller must not free `a` or `b` separately afterwards. Hint: start with a stack-allocated dummy head `struct lnode dummy = {0, NULL};` and return `dummy.next`.
 
 ### Problem 7: `llist_has_cycle` *(challenge)*
 Write `bool llist_has_cycle(const struct lnode *head)` using Floyd's Tortoise and Hare (two pointers moving at 1x and 2x speed) in **$O(n)$ time and $O(1)$ extra space** to detect if any `next` link loops back onto an earlier node.
@@ -55,10 +55,10 @@ Write `bool llist_has_cycle(const struct lnode *head)` using Floyd's Tortoise an
 Using the slow/fast pointer trick, write `const struct lnode *llist_middle(const struct lnode *head)` returning the middle node in one $O(n)$ pass (for even length, return the second of the two middle nodes; return `NULL` when `head == NULL`).
 
 ### Problem 9: `tree_min` and `tree_max` *(easy)*
-Given a non-empty valid BST (`root != NULL`), write `int tree_min(const struct tnode *root)` and `int tree_max(const struct tnode *root)` iteratively in $O(h)$ time and $O(1)$ space.
+Given a non-empty valid BST (`root != NULL`), write `int tree_min(const struct bst_node *root)` and `int tree_max(const struct bst_node *root)` iteratively in $O(h)$ time and $O(1)$ space.
 
 ### Problem 10: `tree_count_leaves` *(easy)*
-Write `int tree_count_leaves(const struct tnode *root)` returning the number of leaf nodes (nodes where both `left == NULL` and `right == NULL`).
+Write `int tree_count_leaves(const struct bst_node *root)` returning the number of leaf nodes (nodes where both `left == NULL` and `right == NULL`).
 
 ### Problem 11: `tree_is_valid_bst` *(challenge)*
-Write `bool tree_is_valid_bst(const struct tnode *root)` verifying the **global** BST invariant (strict inequality: left `<` key `<` right) using recursive `(lo, hi)` bounds (`long long` bounds cleanly handle `INT_MIN` and `INT_MAX` nodes!).
+Write `bool tree_is_valid_bst(const struct bst_node *root)` verifying the **global** BST invariant (strict inequality: left `<` key `<` right) using recursive `(lo, hi)` bounds (`long long` bounds cleanly handle `INT_MIN` and `INT_MAX` nodes!).

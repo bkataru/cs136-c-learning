@@ -20,6 +20,8 @@ Note on Waterloo CS 136: modern CS 136 teaches imperative programming directly i
 | `answers.md` | Full solutions, box-and-pointer diagrams, and trace walkthroughs | Check after attempting |
 | `solutions.rkt` | Every coding solution, verified (23 tests pass) | `racket solutions.rkt` |
 
+Two teaching choices worth flagging: console I/O is covered with `display` writing one datum to standard output and `read` consuming the next datum from standard input, and mutable linked nodes are built with `define-struct` (`mnode`) plus `set-mnode-next!` rather than `mcons`, which the ASL teaching language omits.
+
 ## Suggested Route (~2 h)
 
 1. **`01-mutation-and-state.md`** (~45 min). Trace `order-test-a` and `order-test-b` on paper before running `01-mutation-and-state.rkt`. Draw boxes for `c1` and `c2` to see aliasing visually.

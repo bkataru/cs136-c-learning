@@ -4,7 +4,7 @@
 
 ## What This Unit Is About
 
-Passing CS 136 requires passing **CS 136L** (you cannot enroll in CS 246 or CS 241 without it). CS 136L tests the day-to-day Unix developer toolkit that real C programmers rely on: navigating `bash`, piping and diffing `stdin`/`stdout`, connecting to Waterloo's Linux environment via SSH, tracking changes cleanly with Git, automating multi-file builds with `make`, stepping through crashes with `gdb`, and verifying memory safety with AddressSanitizer and Valgrind.
+Passing **CS 136L** is required on the CS 135/136 route before you can take **CS 246** or **CS 241**. CS 136L tests the day-to-day Unix developer toolkit that real C programmers rely on: navigating `bash`, piping and diffing `stdin`/`stdout`, connecting to Waterloo's Linux environment via SSH, tracking changes cleanly with Git, automating multi-file builds with `make`, stepping through crashes with `gdb`, and verifying memory safety with AddressSanitizer and Valgrind.
 
 ## Files in This Unit
 

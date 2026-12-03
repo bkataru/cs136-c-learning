@@ -89,7 +89,7 @@ int stack_pop(struct int_stack *s);
 
 Why `#ifndef STACK_H` / `#define STACK_H` / `#endif`? Because `#include "stack.h"` performs raw textual copy-paste! If `main.c` includes both `"parser.h"` and `"stack.h"`, and `"parser.h"` *also* includes `"stack.h"`, pasting `struct int_stack { ... };` twice triggers a redefinition error. On the second paste, `STACK_H` is already defined, so the preprocessor skips the entire body cleanly.
 
-**Why are `data` and `top` visible in `stack.h` right now?** Because `02-adt-demo.c` allocates `struct int_stack s;` on the stack, and C needs `sizeof(struct int_stack)` at compile time to reserve stack bytes! Even when visible, CS 136's **interface discipline** forbids clients from touching `s.top` directly (clients violate abstraction if they write `s.top = 0;` instead of `stack_init(&s);`). In Unit 06, `malloc` unlocks **true opaque pointers** (`struct dynvec;` in `.h` with the struct fields moved completely inside `.c`!).
+**Why are `data` and `top` visible in `stack.h` right now?** Because `02-adt-demo.c` allocates `struct int_stack s;` on the stack, and C needs `sizeof(struct int_stack)` at compile time to reserve stack bytes! Even when visible, CS 136's **interface discipline** forbids clients from touching `s.top` directly (clients violate abstraction if they write `s.top = 0;` instead of `stack_init(&s);`). In Unit 06, `malloc` lets you hide struct fields behind opaque pointers (`struct dynvec;` in `.h` with the struct fields moved completely inside `.c`!).
 
 ---
 
@@ -192,7 +192,7 @@ Even if tomorrow you rewrote `stack.c` to store items reversed from index `63` d
 
 ---
 
-## 5. How Separate Compilation Actually Works
+## 5. How Separate Compilation Works
 
 When a program grows to 20 modules, recompiling everything after a one-line fix wastes time. C separates **compilation** (`.c` -> `.o` machine code with unresolved cross-module calls) from **linking** (`.o` + `.o` -> final executable):
 
@@ -211,6 +211,33 @@ clang /tmp/stack.o /tmp/demo.o -o /tmp/u5_demo && /tmp/u5_demo
 ```
 
 `Makefile` (Unit 09) automates this: if you edit only `02-adt-demo.c`, `make` recompiles only `02-adt-demo.o` and relinks without touching `stack.o`!
+
+---
+
+## 6. Information Hiding in Scheme (`module`, `provide`, `require`) and C Libraries (`-l`, `-L`)
+
+Racket modules and C's compile-and-link split answer the same question: how do you publish a contract while keeping the implementation private? A Racket file is itself a `(module ...)` form: `provide` lists the exported names (the `.h` role) and every definition left off that list plays `static` (the `.c` role):
+
+```text
+;; Inside rat.rkt: one module mirrors rat.h (provide) + rat.c (definitions)
+#lang racket
+
+(define (gcd-pos a b) ...)      ; private: never listed in provide
+(define (make-rat n d) ...)     ; implementation, like rat_make in rat.c
+(define (rat-add a b) ...)
+
+(provide make-rat               ; the public contract, like rat.h
+         rat-add)
+
+;; Inside client.rkt (mirrors a .c file that #includes "rat.h"):
+#lang racket
+(require "rat.rkt")             ; imports only the provided names
+(define r (make-rat 3 4))       ; (gcd-pos 9 6) here: unresolved error
+```
+
+`(require "rat.rkt")` plays the role of `#include "rat.h"` plus linking the compiled module: the client sees the contract, never the private helpers.
+
+C libraries scale the same idea to precompiled code. `-lNAME` tells the linker to search for `libNAME.a` (a static archive, an `ar`-packed bundle of `.o` files) or `libNAME.so` (a shared object) and pull in the symbols your code references. `-L/some/dir` adds a directory to that search, the link-time twin of the compile-time `-I/some/dir` include path. You have already met one library: `01-structs-and-typedef.c` calls `sqrt` from the math library, which on Linux/macOS needs an explicit `-lm` on the link command.
 
 ---
 

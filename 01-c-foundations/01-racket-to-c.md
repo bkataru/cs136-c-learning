@@ -50,7 +50,7 @@ Every standard library facility comes from an explicit `#include`:
 | `<limits.h>` | `INT_MIN`, `INT_MAX`, `LLONG_MAX` |
 
 And every executable C program begins in `int main(void)`:
-- Write `(void)` rather than `()` for zero parameters in C99. In C, `int main()` means "unspecified arguments", whereas `int main(void)` explicitly means "zero arguments".
+- Write `(void)` rather than `()` for zero parameters in C99. In a *declaration*, `()` leaves the parameter list unspecified (the compiler then accepts any argument list), whereas `(void)` pins the function to zero parameters. `(void)` marks zero parameters in both declarations and C99 definitions, so `int main(void)` is the precise spelling.
 - Returning `0` tells the operating system shell (`bash`, `make`) that your program finished cleanly (`EXIT:0`). Any nonzero exit code signals failure.
 
 ---
@@ -190,6 +190,17 @@ Suppose `n = 2,147,483,647` (which happens to be a Mersenne prime, $2^{31} - 1$)
 - If you wrote `d * d <= n`, once `d` hits `46341`, `46341 * 46341 = 2,147,488,281 > INT_MAX` -> **signed overflow UB**!
 - Writing `d <= n / d` computes integer quotient `2147483647 / 46341 = 46340 < 46341`, exiting cleanly with **zero overflow** and without importing `<math.h>`'s `sqrt`!
 
+The same `46341` threshold shows up in `square` from `01-racket-to-c.c`, which turns its `requires:` contract into a runtime check:
+
+```c
+// square(n) returns n * n.
+// requires: |n| <= 46340 so n * n fits in 32-bit signed int
+int square(int n) {
+  assert(n >= -46340 && n <= 46340);
+  return n * n;
+}
+```
+
 ---
 
 ## 5. Pass-by-Value: Mutating a Parameter Stays Local
@@ -243,4 +254,4 @@ C gives you raw speed because the machine trusts your types, your casts, and you
 
 ## Fun Hook
 
-In 1996, the Ariane 5 rocket exploded 37 seconds after launch because a 64-bit floating-point horizontal velocity was converted into a 16-bit signed integer that overflowed. Signed overflow and silent integer truncation are not textbook trivia; they break real hardware. Your `assert(n > INT_MIN)` and `(double)a / b` habits exist for a reason.
+In 1996, the Ariane 5 rocket self-destructed about 39 seconds after launch because a 64-bit floating-point horizontal velocity was converted into a 16-bit signed integer that overflowed at `T+36.7s`. Signed overflow and silent integer truncation are not textbook trivia; they break real hardware. Your `assert(n > INT_MIN)` and `(double)a / b` habits exist for a reason.

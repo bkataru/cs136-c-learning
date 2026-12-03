@@ -20,11 +20,12 @@ When you type `./sum_args 10 -3 25` in `bash`, the operating system passes two a
 - `argc` (**argument count**): `4` (includes the program name at index `0`!).
 - `argv` (**argument vector**): an array of C strings `{"./sum_args", "10", "-3", "25", NULL}` (`argv[argc]` is always `NULL`).
 
-Look at how `02-debug-and-args.c` parses integers strictly without letting `"12xyz"` slip past silently (`atoi("12xyz")` silently returns `12` without telling you `'xyz'` was garbage!):
+Look at how `02-debug-and-args.c` parses integers strictly without letting `"12xyz"` or `"2147483648"` slip past silently (`atoi("12xyz")` silently returns `12` without telling you `'xyz'` was garbage, and `atoi` cannot report integer overflow at all!):
 
 ```c
 // parse_strict_int(text, out_val) converts a complete base-10 integer string
-// into *out_val; rejects empty strings or trailing garbage like "12abc".
+// into *out_val; rejects empty strings, trailing garbage like "12abc", and
+// out-of-range values (errno == ERANGE or outside INT_MIN..INT_MAX).
 // requires: text != NULL, out_val != NULL
 // effects: mutates *out_val on success
 bool parse_strict_int(const char *text, int *out_val) {
@@ -33,8 +34,10 @@ bool parse_strict_int(const char *text, int *out_val) {
     return false;
   }
   char *end = NULL;
+  errno = 0;
   long v = strtol(text, &end, 10);
-  if (*end != '\0') {
+  if (*end != '\0' || errno == ERANGE
+      || v < INT_MIN || v > INT_MAX) {
     return false;
   }
   *out_val = (int)v;
@@ -84,7 +87,7 @@ demo: stack.o 02-adt-demo.o
 %.o: %.c stack.h
 	$(CC) $(CFLAGS) -c $< -o $@
 
-.PHONY: all clean test
+.PHONY: all clean
 clean:
 	rm -f *.o demo
 ```
@@ -93,7 +96,7 @@ Four rules every `Makefile` follows:
 1. **Recipe lines MUST start with a real TAB (`\t`), NOT spaces!** Spaces trigger `missing separator` immediately.
 2. **Automatic variables:** `$@` = target name (`demo`), `$^` = all prerequisites (`stack.o 02-adt-demo.o`), `$<` = first prerequisite (`%.c`).
 3. **Include `.h` headers in prerequisites (`%.o: %.c stack.h`):** If you edit `stack.h` (for instance, changing a `struct` field), `make` knows it *must* recompile both `stack.o` and `02-adt-demo.o`!
-4. **`.PHONY: all clean test`:** Ensures `make clean` still runs even if a stray file named `clean` happens to sit in the folder.
+4. **`.PHONY: all clean`:** Ensures `make clean` still runs even if a stray file named `clean` happens to sit in the folder.
 
 ---
 
@@ -121,19 +124,19 @@ Habit to break: instead of staring at a `Segmentation fault` wondering which poi
 ## 4. Sanitizers (`-fsanitize=address,undefined`) vs. Valgrind
 
 Compile every test build locally with `-g -fsanitize=address,undefined`:
-- **AddressSanitizer (ASan)** traps out-of-bounds array/heap indexing, heap use-after-free, double free, and use-after-return on the exact offending instruction with a readable stack trace!
-- **UndefinedBehaviorSanitizer (UBSan)** traps signed integer overflow (`INT_MAX + 1`), shift-past-width, division by zero, and misaligned/null pointer dereferences!
-- **Valgrind (on UW Linux: `valgrind --leak-check=full --show-leak-kinds=all ./prog`):** runs unmodified binaries under an instrumented CPU to report every single unfreed heap allocation (`definitely lost`, `indirectly lost`) at program exit. Note: on Windows targets, ASan catches UAF and buffer overflows automatically while leak detection (`LeakSanitizer`) is disabled by MSVC runtime, so run your final leak sweep under Valgrind on UW Linux (`linux.student.cs.uwaterloo.ca`)!
+- **AddressSanitizer (ASan)** traps out-of-bounds array/heap indexing, heap use-after-free, and double free on the exact offending instruction with a readable stack trace! Stack use-after-return detection is opt-in at runtime: launch with `ASAN_OPTIONS=detect_stack_use_after_return=1`.
+- **UndefinedBehaviorSanitizer (UBSan)** reports signed integer overflow (`INT_MAX + 1`), shift-past-width, division by zero, and misaligned/null pointer dereferences by printing a diagnostic while the program keeps running; it aborts only when you add `-fno-sanitize-recover=all` (or `-fsanitize-trap`, which traps without linking the runtime).
+- **Valgrind (on UW Linux: `valgrind --leak-check=full --show-leak-kinds=all ./prog`):** runs unmodified binaries under an instrumented CPU to report every single unfreed heap allocation (`definitely lost`, `indirectly lost`) at program exit. ASan has no LeakSanitizer (leak counting) support on Windows, so run your final leak sweep under Valgrind on UW Linux (`linux.student.cs.uwaterloo.ca`)! On Linux 6.12+ kernels (including WSL2), GCC 12's ASan/LSan can crash at startup with a segfault before `main`; the standard workaround is `setarch x86_64 -R ./prog`, which disables ASLR for that one run.
 
 ---
 
 ## Gotchas Checklist
 
-1. **Using `atoi(argv[i])`:** `atoi("abc")` silently returns `0`! Always use `strtol` and verify `*end == '\0'` (plus `text[0] != '\0'`).
+1. **Using `atoi(argv[i])`:** `atoi("abc")` silently returns `0`! Always set `errno = 0`, call `strtol`, then verify `*end == '\0'`, `errno != ERANGE`, and `INT_MIN <= v <= INT_MAX` (plus `text[0] != '\0'`).
 2. **Putting spaces instead of a TAB inside a `Makefile` recipe:** Triggers `Makefile:X: *** missing separator. Stop.`
 3. **Compiling without `-g` before running `gdb` or ASan:** Stack traces lose line numbers and show raw hex addresses instead.
-4. **Assuming `clang` on Windows checks leaks at exit:** Windows MSVC ASan catches UAF/OOB/UB immediately, while full leak counting (`definitely lost`) requires Linux/macOS LeakSanitizer or Valgrind.
+4. **Assuming `clang` on Windows checks leaks at exit:** Windows ASan catches UAF/OOB/UB immediately but ships no LeakSanitizer support, so full leak counting (`definitely lost`) requires Linux/macOS or Valgrind.
 
 ## Fun Hook
 
-In the 1940s, Grace Hopper's team taped a real moth out of the Harvard Mark II relay into their logbook ("first actual case of bug being found"). Eighty years later, C programmers still call `gdb` a *debugger*, except instead of a moth in a relay, `bt` usually reveals `cur == 0x0` in `lqueue_dequeue` on line 74.
+In 1947, Grace Hopper's team taped a real moth out of the Harvard Mark II relay into their logbook ("first actual case of bug being found"). Almost eighty years later, C programmers still call `gdb` a *debugger*, except instead of a moth in a relay, `bt` usually reveals `cur == 0x0` in `lqueue_dequeue` on line 74.

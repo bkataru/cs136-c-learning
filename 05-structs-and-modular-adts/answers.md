@@ -2,6 +2,8 @@
 
 All code below matches `rat.h`, `rat.c`, `cqueue.h`, `cqueue.c`, and `solutions.c` verbatim (compiled together cleanly with `clang -std=c99 -Wall -Wextra -Werror -pedantic -g -fsanitize=address,undefined`).
 
+Separate note: `01-structs-and-typedef.c` (not mirrored in this file) calls `sqrt` from `<math.h>`, so on Linux/macOS append `-lm` to its compile command (the repository `Makefile` does this automatically; Windows needs no extra flag).
+
 ---
 
 ## Part A: Paper Traces & Module Audits
@@ -30,22 +32,26 @@ Putting `c` and `e` next to each other after `double` packs them into the same 8
 
 ```c
 // rect_area(r) returns width * height of *r.
-// requires: r != NULL, r->w >= 0, r->h >= 0
+// requires: r != NULL, r->w >= 0, r->h >= 0, r->w * r->h <= INT_MAX
 int rect_area(const Rect *r) {
   assert(r != NULL && r->w >= 0 && r->h >= 0);
+  assert((long long)r->w * r->h <= INT_MAX);
   return r->w * r->h;
 }
 
 // rects_overlap(a, b) returns true iff two axis-aligned rectangles share
 // positive intersection area (touching only on an edge does not count).
+// Edge sums run in long long so huge coordinates cannot overflow int.
 // requires: a != NULL, b != NULL, widths and heights >= 0
 bool rects_overlap(const Rect *a, const Rect *b) {
   assert(a != NULL && b != NULL);
   if (a->w == 0 || a->h == 0 || b->w == 0 || b->h == 0) {
     return false;
   }
-  bool x_overlap = (a->x < b->x + b->w) && (b->x < a->x + a->w);
-  bool y_overlap = (a->y < b->y + b->h) && (b->y < a->y + a->h);
+  bool x_overlap = (long long)a->x < (long long)b->x + b->w &&
+                   (long long)b->x < (long long)a->x + a->w;
+  bool y_overlap = (long long)a->y < (long long)b->y + b->h &&
+                   (long long)b->y < (long long)a->y + a->h;
   return x_overlap && y_overlap;
 }
 ```
@@ -68,18 +74,28 @@ typedef struct {
   int den;
 } Rat;
 
+// Range contract shared by every function below: the arithmetic runs in
+// long long, and each function asserts only that its REDUCED numerator
+// stays in [INT_MIN, INT_MAX] and its REDUCED denominator stays in
+// [1, INT_MAX]. Example: rat_make(INT_MIN, 2) reduces to -1073741824/1
+// and succeeds, while rat_make(5, INT_MIN) reduces to -5/2147483648 and
+// aborts (the reduced denominator exceeds INT_MAX).
+
 // rat_make(num, den) builds num/den reduced to lowest terms with den > 0.
 // requires: den != 0
 // time: O(log(min(|num|, |den|)))
 Rat rat_make(int num, int den);
 
 // rat_add(a, b) returns a + b in lowest terms.
+// requires: the reduced sum fits in int (see range contract above)
 Rat rat_add(Rat a, Rat b);
 
 // rat_mul(a, b) returns a * b in lowest terms.
+// requires: the reduced product fits in int (see range contract above)
 Rat rat_mul(Rat a, Rat b);
 
 // rat_equal(a, b) returns true iff a and b represent the same rational.
+// requires: a.den != 0, b.den != 0
 bool rat_equal(Rat a, Rat b);
 
 #endif
@@ -91,45 +107,63 @@ bool rat_equal(Rat a, Rat b);
 
 #include "rat.h"
 #include <assert.h>
+#include <limits.h>
 
-static int gcd_pos(int a, int b) {
+// gcd_pos_ll(a, b) returns gcd(|a|, |b|) using long long so intermediates
+// taken from int cross-products never overflow.
+static long long gcd_pos_ll(long long a, long long b) {
   if (a < 0) { a = -a; }
   if (b < 0) { b = -b; }
   while (b != 0) {
-    int rem = a % b;
+    long long rem = a % b;
     a = b;
     b = rem;
   }
   return a;
 }
 
-Rat rat_make(int num, int den) {
-  assert(den != 0);
-  if (den < 0) {
-    num = -num;
-    den = -den;
-  }
-  if (num == 0) {
+// rat_from_ll(n, d) reduces n/d (with d > 0) to lowest terms and converts
+// it back to a Rat, asserting the reduced values fit in int fields.
+static Rat rat_from_ll(long long n, long long d) {
+  if (n == 0) {
     Rat zero = {0, 1};
     return zero;
   }
-  int g = gcd_pos(num, den);
-  Rat res = {num / g, den / g};
+  long long g = gcd_pos_ll(n, d);
+  n /= g;
+  d /= g;
+  assert(n >= INT_MIN && n <= INT_MAX && d >= 1 && d <= INT_MAX);
+  Rat res = {(int)n, (int)d};
   return res;
 }
 
+Rat rat_make(int num, int den) {
+  assert(den != 0);
+  long long n = num;
+  long long d = den;
+  if (d < 0) {
+    n = -n;
+    d = -d;
+  }
+  return rat_from_ll(n, d);
+}
+
 Rat rat_add(Rat a, Rat b) {
-  return rat_make(a.num * b.den + b.num * a.den, a.den * b.den);
+  long long n = (long long)a.num * b.den + (long long)b.num * a.den;
+  long long d = (long long)a.den * b.den;
+  return rat_from_ll(n, d);
 }
 
 Rat rat_mul(Rat a, Rat b) {
-  return rat_make(a.num * b.num, a.den * b.den);
+  long long n = (long long)a.num * b.num;
+  long long d = (long long)a.den * b.den;
+  return rat_from_ll(n, d);
 }
 
 bool rat_equal(Rat a, Rat b) {
-  Rat na = rat_make(a.num, a.den);
-  Rat nb = rat_make(b.num, b.den);
-  return na.num == nb.num && na.den == nb.den;
+  // a.num/a.den == b.num/b.den iff the long long cross-products match
+  // (valid Rats keep den > 0, and 2^31 * 2^31 still fits long long).
+  return (long long)a.num * b.den == (long long)b.num * a.den;
 }
 ```
 
@@ -266,7 +300,8 @@ bool bset_remove(BoundedSet *s, int x) {
 // eval_rpn_tokens(tokens, len, is_op) evaluates a Reverse Polish Notation
 // stream where is_op[i] is true when tokens[i] holds '+' or '*' or '-'.
 // Uses an internal stack array.
-// requires: len >= 1, expression is valid RPN
+// requires: len >= 1, expression is valid RPN, max operand stack depth
+//   <= 64, and every intermediate result fits in int
 int eval_rpn_tokens(const int tokens[], int len, const bool is_op[]) {
   assert(len >= 1 && tokens != NULL && is_op != NULL);
   int stk[64];
@@ -279,14 +314,17 @@ int eval_rpn_tokens(const int tokens[], int len, const bool is_op[]) {
       assert(top >= 2);
       int rhs = stk[--top];
       int lhs = stk[--top];
+      long long val;
       if (tokens[i] == '+') {
-        stk[top++] = lhs + rhs;
+        val = (long long)lhs + rhs;
       } else if (tokens[i] == '-') {
-        stk[top++] = lhs - rhs;
+        val = (long long)lhs - rhs;
       } else {
         assert(tokens[i] == '*');
-        stk[top++] = lhs * rhs;
+        val = (long long)lhs * rhs;
       }
+      assert(val >= INT_MIN && val <= INT_MAX);
+      stk[top++] = (int)val;
     }
   }
   assert(top == 1);

@@ -26,6 +26,8 @@ Up to now, any working solution felt good enough. In CS 136, an $O(n^2)$ solutio
 
 ## Verification
 
+From the repository root, `make test` builds every unit's programs with sanitizers, runs them, and checks the 80-column style rule. To build and run just this unit's three programs on a POSIX shell:
+
 ```sh
 clang -std=c99 -Wall -Wextra -Werror -pedantic -g -fsanitize=address,undefined 01-big-o-and-search.c -o /tmp/u4_01 && /tmp/u4_01
 clang -std=c99 -Wall -Wextra -Werror -pedantic -g -fsanitize=address,undefined 02-sorting-algorithms.c -o /tmp/u4_02 && /tmp/u4_02

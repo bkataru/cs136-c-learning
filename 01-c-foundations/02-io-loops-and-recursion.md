@@ -95,18 +95,18 @@ Trace `fib_iter(5)`:
 | `i = 4` | `1` | `2` | `3` |
 | `i = 5` | `2` | `3` | `5` |
 
-Loop exits at `i = 6`, returning `cur = 5`. For `n = 50`, naive recursive `fib(50)` makes over $2^{50}$ calls (minutes or hours); `fib_iter(50)` runs 49 loop passes and returns `12586269025` in nanoseconds.
+Loop exits at `i = 6`, returning `cur = 5`. For `n = 50`, naive recursive `fib(50)` makes $2 \times F(51) - 1 = 40{,}730{,}022{,}147$ calls (about $4.07 \times 10^{10}$, near $2^{35.2}$), which takes minutes or hours; `fib_iter(50)` runs 49 loop passes and returns `12586269025` in nanoseconds.
 
 - **`while (cond)`**: best when you do not know how many steps remain (`sum_up_to` shows the equivalent `while`, while `gcd_iter` in `solutions.c` repeats until `b == 0`):
 
 ```c
 // sum_up_to(n) computes 1 + 2 + ... + n using a while loop.
-// requires: n >= 0
+// requires: 0 <= n <= 10000000 (the sum needs 64-bit long long, not int)
 // Note: for very large n (e.g. 1000000), recursion risks stack overflow
 // in C because C99 does not guarantee tail-call optimization (TCO).
-int sum_up_to(int n) {
-  assert(n >= 0);
-  int total = 0;
+long long sum_up_to(int n) {
+  assert(n >= 0 && n <= 10000000);
+  long long total = 0;
   int i = 1;
   while (i <= n) {
     total += i;
@@ -124,10 +124,13 @@ Formatted output uses `%` placeholders matched left-to-right with arguments afte
 
 ```c
 // print_multiplication_row(r, cols) prints r*1 r*2 ... r*cols on one line.
-// requires: cols >= 1
+// requires: 1 <= cols <= 10000
+// requires: -100000 <= r <= 100000, which keeps every printed r * c
+// inside int and keeps r above INT_MIN
 // effects: writes to stdout
 void print_multiplication_row(int r, int cols) {
-  assert(cols >= 1);
+  assert(cols >= 1 && cols <= 10000);
+  assert(r >= -100000 && r <= 100000);
   for (int c = 1; c <= cols; ++c) {
     if (c > 1) {
       printf(" ");
@@ -215,4 +218,4 @@ Notice the `LL` suffix on `12586269025LL`: without `LL`, a literal larger than `
 
 ## Fun Hook
 
-In `02-io-loops-and-recursion.c`, `fib_iter(50)` computes `12586269025` in under a microsecond. If you wrote the exact same math naively as `fib(n - 1) + fib(n - 2)` in CS 135 without memoization, evaluating `(fib 50)` makes roughly $2.5 \times 10^{10}$ function calls: your laptop fan spins up for minutes just to re-add `1 + 0` billions of times. Remembering just *two* variables (`prev` and `cur`) beats brute-force recursion by ten orders of magnitude.
+In `02-io-loops-and-recursion.c`, `fib_iter(50)` computes `12586269025` in under a microsecond. If you wrote the exact same math naively as `fib(n - 1) + fib(n - 2)` in CS 135 without memoization, evaluating `(fib 50)` makes $2 \times F(51) - 1 = 40{,}730{,}022{,}147$ function calls (about $4.07 \times 10^{10}$): your laptop fan spins up for minutes just to re-add `1 + 0` billions of times. Remembering just *two* variables (`prev` and `cur`) beats brute-force recursion by roughly nine orders of magnitude.

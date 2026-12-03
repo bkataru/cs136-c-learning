@@ -38,11 +38,11 @@ Look at `make_squares_heap` and `make_zeroed_counts` in `01-heap-malloc-and-free
 ```c
 // make_squares_heap(n) allocates and returns [0, 1, 4, ..., (n-1)^2].
 // Returns NULL if n == 0 or if malloc fails.
-// requires: n >= 0
+// requires: 0 <= n <= 46341 (so the largest square (n - 1)^2 fits in int)
 // effects: allocates heap memory; caller must free() returned pointer!
 // time: O(n)
 int *make_squares_heap(int n) {
-  assert(n >= 0);
+  assert(n >= 0 && n <= 46341);
   if (n == 0) {
     return NULL;
   }
@@ -174,7 +174,7 @@ Keep this reference table next to you during Assignments 7-10:
 
 ## Gotchas Checklist
 
-1. **Calling `free` on a stack variable or string literal:** `int x = 5; free(&x);` or `free("abc");` crashes immediately! Only pass pointers returned by `malloc`, `calloc`, `realloc`, or `NULL`.
+1. **Calling `free` on a stack variable or string literal:** `int x = 5; free(&x);` or `free("abc");` is Undefined Behavior (often crashing or corrupting heap metadata)! Only pass pointers returned by `malloc`, `calloc`, `realloc`, or `NULL`.
 2. **Writing `malloc(n)` instead of `malloc(n * sizeof(*arr))`:** `malloc` takes **bytes**, not element counts! Passing `10` for an `int` array allocates only `2.5` integers!
 3. **Overwriting the only pointer to a heap block:** `int *p = malloc(16); p = malloc(32);` permanently leaks the first 16-byte block!
 4. **Ignoring ownership in comments:** Always mark `// caller must free()` whenever a function returns newly allocated heap memory.

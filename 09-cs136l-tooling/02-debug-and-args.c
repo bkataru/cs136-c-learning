@@ -4,16 +4,18 @@
 // Verified: clang -std=c99 -Wall -Wextra -Werror -pedantic
 
 #include <assert.h>
+#include <errno.h>
+#include <limits.h>
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include <string.h>
 
 bool parse_strict_int(const char *text, int *out_val);
 int run_sum_args(int argc, const char *const argv[], int *out_sum);
 
 // parse_strict_int(text, out_val) converts a complete base-10 integer string
-// into *out_val; rejects empty strings or trailing garbage like "12abc".
+// into *out_val; rejects empty strings, trailing garbage like "12abc", and
+// out-of-range values (errno == ERANGE or outside INT_MIN..INT_MAX).
 // requires: text != NULL, out_val != NULL
 // effects: mutates *out_val on success
 bool parse_strict_int(const char *text, int *out_val) {
@@ -22,8 +24,10 @@ bool parse_strict_int(const char *text, int *out_val) {
     return false;
   }
   char *end = NULL;
+  errno = 0;
   long v = strtol(text, &end, 10);
-  if (*end != '\0') {
+  if (*end != '\0' || errno == ERANGE
+      || v < INT_MIN || v > INT_MAX) {
     return false;
   }
   *out_val = (int)v;
@@ -54,10 +58,12 @@ int main(int argc, char *argv[]) {
   int total = 0;
   assert(run_sum_args(4, ok_args, &total) == 0 && total == 32);
 
-  const char *bad_args[] = {"prog", "10", "12xyz"};
   assert(!parse_strict_int("12xyz", &total));
   assert(!parse_strict_int("", &total));
   assert(parse_strict_int("-42", &total) && total == -42);
+  assert(!parse_strict_int("99999999999999999999", &total));
+  assert(!parse_strict_int("2147483648", &total));
+  assert(parse_strict_int("-2147483648", &total) && total == INT_MIN);
 
   // 2. If user passes real CLI args (e.g. ./app 4 5 6), sum them cleanly!
   if (argc > 1) {
@@ -69,10 +75,6 @@ int main(int argc, char *argv[]) {
     printf("sum=%d\n", cli_sum);
     return 0;
   }
-
-  // Test bad_args behavior silently in default self-test mode? Wait: test
-  // parse_strict_int directly above so default run writes zero noise to stderr!
-  (void)bad_args;
 
   printf("02-debug-and-args.c: all assertions passed!\n");
   printf("argc=%d, prog=%s, demo sum=%d\n", argc, argv[0], 32);

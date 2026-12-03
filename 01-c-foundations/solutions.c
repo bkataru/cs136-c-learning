@@ -32,6 +32,7 @@ int gcd_iter(int a, int b) {
 // power_mod(base, exp, mod) computes (base^exp) % mod in [0, mod - 1].
 // requires: exp >= 0, mod >= 1
 // time: O(log exp)
+// Both products promote to long long, so any mod in [1, INT_MAX] is safe.
 int power_mod(int base, int exp, int mod) {
   assert(exp >= 0);
   assert(mod >= 1);
@@ -42,9 +43,9 @@ int power_mod(int base, int exp, int mod) {
   }
   while (exp > 0) {
     if (exp % 2 == 1) {
-      result = (result * b) % mod;
+      result = (int)(((long long)result * b) % mod);
     }
-    b = (b * b) % mod;
+    b = (int)(((long long)b * b) % mod);
     exp /= 2;
   }
   return result;
@@ -164,6 +165,7 @@ int main(void) {
   assert(power_mod(5, 0, 7) == 1);
   assert(power_mod(3, 7, 1) == 0);
   assert(power_mod(-3, 3, 5) == 3); // -27 mod 5 = 3
+  assert(power_mod(46341, 2, 2147483647) == 4634); // 2147488281 - INT_MAX
 
   // Problem 3: count_collatz_steps
   assert(count_collatz_steps(1) == 0);

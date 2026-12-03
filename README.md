@@ -1,4 +1,4 @@
-# CS136: Complete Tutoring Course (C + CS136L)
+# CS 136: Complete Tutoring Course (C99 + CS 136L)
 
 A complete, self-contained course for **CS 136: Elementary Algorithm Design and Data Abstraction** and **CS 136L: Tools and Techniques for Software Development** (University of Waterloo), built for 1:1 tutoring. Every topic is explained, traced in memory on paper, coded, and checked under strict C99 flags (`clang -std=c99 -Wall -Wextra -Werror -pedantic`, plus AddressSanitizer and UndefinedBehaviorSanitizer). Unit 00 runs in Racket's Advanced Student Language (ASL) to bridge directly from CS 135.
 
@@ -11,13 +11,14 @@ Every `.c` and `.h` file follows the UW CS Common Style Guide: lines at most 80 
 01-c-foundations/             Static types, I/O, loops vs recursion, prototypes, assert
 02-memory-and-pointers/       Stack frames, &, *, out-parameters, const pointers, UB
 03-arrays-and-strings/        Contiguous memory, array decay, pointer math, C-strings
-04-efficiency-and-sorting/    Big-O, binary search, iterative & recursive sorts
+04-efficiency-and-sorting/    Big-O, log-time ops, binary search, iterative & recursive sorts
 05-structs-and-modular-adts/  struct, .h/.c separation, opaque ADTs, Stack & Queue
-06-dynamic-memory/            Heap vs stack, malloc/realloc/free, leaks, dynamic arrays
-07-linked-structures/         Linked lists, linked stacks/queues, binary search trees
+06-dynamic-memory/            Heap vs stack, malloc/realloc/free, leaks, 2D dynamic grids
+07-linked-structures/         Linked lists, linked queues, BSTs, doubly-linked & delete preview
 08-hashing-and-dictionaries/  Hash tables, collision resolution, dictionary ADTs
-09-cs136l-tooling/            bash, SSH, Git, Make, GDB, sanitizers, diff testing
+09-cs136l-tooling/            bash scripting, SSH, Git remotes, Make, GDB, sanitizers
 10-history-and-paradigms/     History of C/ADTs + Java, C++, ML, and Haskell comparison
+scripts/                      Persistent Windows + WSL Linux verification & leak-check tools
 ```
 
 Each unit folder contains:
@@ -41,13 +42,20 @@ Each unit folder contains:
 
 ## Verification guarantee
 
-Run the entire course check suite from the repository root:
+Run the full verification suite from the repository root:
+
+```sh
+python3 scripts/verify_cs136.py
+```
+
+On POSIX shells (Linux, macOS, WSL, or Git Bash on Windows), you can also run:
 
 ```sh
 make test
+bash scripts/verify_wsl.sh   # full Linux GCC + LeakSanitizer + diff + gdb sweep
 ```
 
-Every `.c` target compiles cleanly under `-std=c99 -Wall -Wextra -Werror -pedantic` and `-fsanitize=address,undefined` and passes all `assert(...)` checks with exit code 0. Every `.rkt` bridge file passes `racket <file>.rkt` with exit code 0.
+Every `.c` target compiles cleanly under `-std=c99 -Wall -Wextra -Werror -pedantic -g -fsanitize=address,undefined` (plus LeakSanitizer on Linux) and passes all `assert(...)` checks with exit code 0. Every `.rkt` bridge file passes Racket's `test-engine` `check-expect` suite when `racket` is installed.
 
 ## Session pacing
 

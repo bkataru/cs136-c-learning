@@ -4,7 +4,7 @@
 
 By the end of this lesson you can:
 
-1. Connect CS 135's 1936 foundations (Church, Turing, von Neumann) to the systems era (1958-1974).
+1. Connect CS 135's 1936 foundations (Church, Turing) and 1945 stored-program model (von Neumann) to the systems era (1958-1974).
 2. Explain why **John McCarthy** invented automatic garbage collection for Lisp (1959) while **Dennis Ritchie** kept explicit pointers and manual freeing in C (1972).
 3. Trace how **David Parnas** (1972) and **Barbara Liskov** (1974) turned messy global shared state into `.h`/`.c` modules and **Abstract Data Types (ADTs)**.
 4. Place **Tony Hoare's** two lasting legacies (`Quicksort` and `NULL`) in context of Unit 04 and Unit 02.
@@ -13,7 +13,7 @@ By the end of this lesson you can:
 
 ## 1. Two Branches From the Same 1950s Question
 
-In CS 135 Unit 09, you left off in 1949 with EDSAC running stored programs from memory. Once computers actually existed, programmers faced a brand-new headache: assembly language forced every single instruction to name raw registers and byte offsets, and programs broke every time hardware changed.
+In CS 135 Unit 09, you left off in 1949 with EDSAC running stored programs from memory. Once computers existed, programmers faced a brand-new headache: assembly language forced every single instruction to name raw registers and byte offsets, and programs broke every time hardware changed.
 
 Between 1957 and 1973, programming languages split along two philosophies that directly map onto your two first-year courses at Waterloo:
 
@@ -37,11 +37,11 @@ McCarthy's answer was radical: nobody calls `free` manually. When the free-node 
 
 ## 3. Ken Thompson, Dennis Ritchie, and C (1969-1973)
 
-So why did C walk away from garbage collection just twelve years later?
+So why did C walk away from garbage collection just over a decade later?
 
-At Bell Labs in 1969, **Ken Thompson** and **Dennis Ritchie** needed to write the **Unix** operating system kernel (process scheduler, filesystem, device drivers) on minicomputers like the PDP-11 with only tens of kilobytes of RAM! Early Unix was written in PDP-11 assembly, which meant moving Unix to a new CPU required rewriting the entire OS from scratch.
+At Bell Labs in 1969, **Ken Thompson** and **Dennis Ritchie** built the first **Unix** operating system (process scheduler, filesystem, device drivers) on a **PDP-7** minicomputer with only tens of kilobytes of RAM. They moved Unix to the larger **PDP-11** in 1970-1971 and rewrote it in PDP-11 assembly, which meant porting Unix to a new CPU required rewriting the entire OS from scratch.
 
-Thompson created a compact typeless language called **B** (inspired by BCPL), and between 1971 and 1973 Ritchie added static types (`int`, `char`, pointers, `struct`) and built **C**, rewriting the Unix kernel in C in 1973.
+Thompson created a compact typeless language called **B** (inspired by BCPL), and Ritchie added static types (`int`, `char`, pointers, `struct`) to create **C**, then rewrote the Unix kernel in C in 1973.
 
 Look at why C keeps the exact features you practiced in Units 01-08:
 - **Zero hidden runtime:** No garbage collector stops the kernel mid-interrupt; memory lives strictly where you allocate it (stack or `malloc`/`free`).
@@ -64,7 +64,7 @@ Two landmark papers solved this:
 
 ## 5. Tony Hoare: Quicksort (1961) and the Billion-Dollar Mistake (1965)
 
-In 1960-1961, working on machine translation of Russian sentences using dictionary lookup on a British Elliott 803 computer, **Tony Hoare** invented **Quicksort** (still the backbone of fast $O(n \log n)$ in-place sorting today). In 1965, while designing the type system for ALGOL W, Hoare also introduced the **null reference (`NULL`)** simply because it was easy to implement in the compiler, calling it decades later his "billion-dollar mistake." Every `assert(p != NULL);` in CS 136 exists because `NULL` can sneak into any pointer variable unless contracts and assertions block it.
+At Moscow State University in 1959-1960, **Tony Hoare** worked on machine translation of Russian into English, where sorting huge dictionary-lookup lists demanded a fast in-place sort. Back in England in 1960-1961, he designed and implemented **Quicksort** on a **British Elliott 803** computer (still the backbone of fast $O(n \log n)$ in-place sorting today). In 1965, while designing the type system for ALGOL W, Hoare also introduced the **null reference (`NULL`)** simply because it was easy to implement in the compiler, calling it decades later his "billion-dollar mistake." Every `assert(p != NULL);` in CS 136 exists because `NULL` can sneak into any pointer variable unless contracts and assertions block it.
 
 ---
 
@@ -87,7 +87,7 @@ In 1960-1961, working on machine translation of Russian sentences using dictiona
 
 1. **"C was designed to write application software safely."** False: C was built as a portable systems language to write the Unix kernel and device drivers without locking into PDP-11 assembly. Its trust-the-programmer philosophy assumes you enforce invariants manually (or via compiler warnings + sanitizers).
 2. **"Garbage collection didn't exist when C was invented."** False: McCarthy implemented GC in Lisp more than a decade *before* C existed! Ritchie omitted GC deliberately for deterministic performance and tiny kernel footprints.
-3. **"Babbage/Turing theory has nothing to do with C pointers."** Actually, Turing's tape head moving cell-by-cell (`left`, `right`, read/write byte at current address) behaves remarkably like a C `char *p` walking a memory buffer (`++p`, `--p`, `*p`)!
+3. **"Babbage/Turing theory has nothing to do with C pointers."** Turing's tape head moving cell-by-cell (`left`, `right`, read/write byte at current address) behaves remarkably like a C `char *p` walking a memory buffer (`++p`, `--p`, `*p`)!
 
 ## Fun Hook
 

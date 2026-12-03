@@ -36,7 +36,7 @@ Note on spaces in filenames: avoid spaces in source filenames (`my_prog.c`, not 
 Every C program starts with three open streams managed by `<stdio.h>`:
 - **`stdin` (fd 0):** standard input (keyboard by default, read by `scanf` / `getchar` / `fgets`).
 - **`stdout` (fd 1):** standard output (screen by default, written by `printf`).
-- **`stderr` (fd 2):** standard error (unbuffered diagnostic channel, written by `fprintf(stderr, ...)` and `assert`).
+- **`stderr` (fd 2):** standard error, written by `fprintf(stderr, ...)` and `assert`; C99 guarantees stderr is *not fully buffered* (implementations keep it unbuffered or line buffered), so diagnostics appear promptly instead of waiting in a buffer.
 
 Separating `stdout` from `stderr` matters because redirecting output to a file (`./prog > out.txt`) sends *only* `stdout` into `out.txt`, leaving error messages visible on your screen (use `2> err.txt` to capture `stderr`, or `> all.txt 2>&1` to capture both).
 
@@ -60,8 +60,8 @@ echo "diff exit code: $?"
 
 Wait: why test on Waterloo's Linux environment even if your laptop compiles fine?
 Because different operating systems differ in subtle C ways:
-- Windows `clang` uses MSVC headers (`_CRT_SECURE_NO_WARNINGS` on `scanf`/`strcpy`), while UW's grading environment uses Linux GCC/Clang + `glibc` + Valgrind (`detect_leaks` works natively on Linux!).
-- Some undefined behaviors (like reading uninitialized stack garbage) accidentally look "okay" on macOS ARM64 and crash immediately on UW x86_64 Linux!
+- Windows `clang` targeting Windows MSVC headers warns (`_CRT_SECURE_NO_WARNINGS` on `scanf`/`strcpy`), while MinGW headers do not emit that warning; UW's grading environment uses Linux GCC/Clang + `glibc` + Valgrind (`detect_leaks` works natively on Linux!).
+- Some undefined behaviors (like reading uninitialized stack garbage) cause Undefined Behavior, often crashing under sanitizers or on Linux even when they happen to look harmless on macOS ARM64!
 
 Core remote commands (replace `<userid>` with your WatIAM username):
 
@@ -76,7 +76,7 @@ Tip: set up an SSH key pair (`ssh-keygen -t ed25519` and `ssh-copy-id <userid>@l
 
 ## 4. Git Workflow for C Projects
 
-Never email zip folders `v1`, `v2_final`, `v2_final_ACTUALLY_FIXED` to yourself or lose working code right before a deadline. Git tracks snapshots cleanly:
+Never email zip folders `v1`, `v2_final`, `v2_really_final` to yourself or lose working code right before a deadline. Git tracks snapshots cleanly:
 
 ```sh
 git init -b main
@@ -98,6 +98,60 @@ Executables (`*.exe`, `*.out`, `a.out`), object files (`*.o`), and debugger fold
 *.dSYM/
 build/
 ```
+
+### Branching & Remote Collaboration
+
+Local commits become real collaboration once a remote repository (GitHub or UW's `gitlab.student.cs.uwaterloo.ca`) joins the picture:
+
+```sh
+git clone ssh://git@gitlab.student.cs.uwaterloo.ca/<userid>/a05.git
+git remote -v               # list the fetch/push URLs git knows about
+git branch                  # list local branches (* marks the current one)
+git switch -c fix-leak      # create branch fix-leak and move onto it
+git merge main              # fold main's latest commits into fix-leak
+git pull                    # fetch + merge updates from the remote branch
+git push -u origin fix-leak
+```
+
+The habit that keeps teams sane: keep `main` compiling and passing tests, do each feature or bugfix on a short-lived branch (`git switch -c fix-leak`), merge it back with `git merge`, then `git push`. Run `git pull` before starting work each day so you never build on a stale copy.
+
+---
+
+## 5. Writing Small Bash Scripts (`#!/usr/bin/env bash`)
+
+Every workflow above gets reusable once you save it as a script file. Start every script with the shebang line so the kernel invokes `bash` no matter which shell launched it, then turn on safety switches with `set`:
+
+```sh
+#!/usr/bin/env bash
+set -euo pipefail
+```
+
+- `-e`: exit immediately when any command fails, instead of limping onward with a garbage exit code.
+- `-u`: error on unset variables, so a typo like `$USRE` fails loudly instead of silently expanding to an empty string.
+- `-o pipefail`: a pipeline fails when *any* stage fails, rather than only the last one (`grep ... | wc -l` no longer hides a `grep` failure).
+
+Always double-quote variable expansions (`"$1"`, `"$@"`): quoting preserves filenames containing spaces, and `"$@"` expands to each script argument as its own separate word. Here is a complete black-box test runner that feeds every `tests/*.in` file through your program and compares the output against a matching `tests/*.expect` file with `diff -u`:
+
+```sh
+#!/usr/bin/env bash
+# run_tests.sh: usage ./run_tests.sh ./my_prog (exits 1 on the first failure)
+set -euo pipefail
+
+prog="$1"
+for f in tests/*.in; do
+  base="${f%.in}"
+  "$prog" < "$f" > "$base.actual"
+  if diff -u "$base.expect" "$base.actual"; then
+    echo "PASS: $f"
+  else
+    echo "FAIL: $f"
+    exit 1
+  fi
+done
+echo "all test cases passed"
+```
+
+Details worth noticing: `chmod +x run_tests.sh` makes the script executable; `${f%.in}` strips the `.in` suffix so the loop builds the `.expect` and `.actual` paths; and `"$prog" < "$f"` keeps every filename safe even with spaces in it.
 
 ---
 

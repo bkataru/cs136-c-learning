@@ -46,4 +46,4 @@ Write `int count_lines_in_text(const char *text)` matching POSIX `wc -l` semanti
 - Examples: `"" -> 0`, `"one line without newline" -> 0`, `"line1\nline2\n" -> 2`.
 
 ### Problem 10: Strict Integer CLI Validator *(review)*
-Review `parse_strict_int` from Lesson 02 (`02-debug-and-args.c`): why does checking `*end == '\0'` alone *still* need `if (text[0] == '\0') return false;`? (Test mentally what `strtol("", &end, 10)` sets `*end` to!)
+Review `parse_strict_int` from Lesson 02 (`02-debug-and-args.c`). It rejects three failure classes before writing `*out_val`: (1) the empty string, because `strtol("", &end, 10)` sets `*end` to `'\0'` even though it parsed no digits; (2) trailing garbage like `"12xyz"`, where `*end != '\0'`; and (3) out-of-range values, where `strtol` sets `errno == ERANGE` or returns a `long` outside `INT_MIN..INT_MAX`. Explain why all three checks are needed and give one input string that trips each one.

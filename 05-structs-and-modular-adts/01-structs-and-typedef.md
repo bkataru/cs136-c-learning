@@ -52,8 +52,10 @@ Look at two ways `structs` behave **completely differently** from arrays in C:
 ```c
 // make_midpoint(a, b) demonstrates returning a struct value on the stack.
 // Unlike arrays, returning a struct by value is safe in C (no dangling ptr!).
+// Note: sums run in long long so (INT_MAX, INT_MAX) cannot overflow int.
 Point make_midpoint(Point a, Point b) {
-  Point mid = {(a.x + b.x) / 2, (a.y + b.y) / 2};
+  Point mid = {(int)(((long long)a.x + b.x) / 2),
+               (int)(((long long)a.y + b.y) / 2)};
   return mid;
 }
 ```
@@ -84,7 +86,7 @@ And to mutate a struct in place, pass `Point *`:
 ```c
 // translate_point(p, dx, dy) mutates *p in place using the -> operator.
 // Notice p->x is identical to (*p).x.
-// requires: p != NULL
+// requires: p != NULL, p->x + dx and p->y + dy fit in int
 // effects: mutates *p
 void translate_point(Point *p, int dx, int dy) {
   assert(p != NULL);
@@ -103,11 +105,13 @@ Structs can hold other structs (`Segment` holds `Point start` and `Point end`):
 
 ```c
 // segment_length(s) computes the length of a nested Segment struct.
+// Note: casting BEFORE subtracting keeps (INT_MIN, INT_MAX) endpoints
+// from overflowing int subtraction (which would be Undefined Behavior).
 // requires: s != NULL
 double segment_length(const Segment *s) {
   assert(s != NULL);
-  double dx = (double)(s->end.x - s->start.x);
-  double dy = (double)(s->end.y - s->start.y);
+  double dx = (double)s->end.x - (double)s->start.x;
+  double dy = (double)s->end.y - (double)s->start.y;
   return sqrt(dx * dx + dy * dy);
 }
 ```

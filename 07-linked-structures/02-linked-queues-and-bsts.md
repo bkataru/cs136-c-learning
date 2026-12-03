@@ -34,6 +34,8 @@ Look closely at the two edge transitions inside `lqueue.c`:
 void lqueue_enqueue(LQueue *q, int val) {
   assert(q != NULL);
   struct qnode *node = malloc(sizeof(*node));
+  // Lesson convention: OOM aborts via assert (production ADTs report the
+  // failure with a bool instead, like dynvec_push in Unit 06)!
   assert(node != NULL);
   node->item = val;
   node->next = NULL;
@@ -125,6 +127,8 @@ static struct bst_node *insert_node(struct bst_node *n, int key,
                                     bool *added) {
   if (n == NULL) {
     struct bst_node *leaf = malloc(sizeof(*leaf));
+    // Lesson convention: OOM aborts via assert (production ADTs report the
+    // failure with a bool instead, like dynvec_push in Unit 06)!
     assert(leaf != NULL);
     leaf->key = key;
     leaf->left = NULL;
@@ -194,6 +198,58 @@ void bst_destroy(BST *t) {
 ```
 
 Try freeing `n` *before* recursing on `n->left` and `n->right` (**pre-order**), and `n->left` reads freed memory immediately (**use-after-free**)! Post-order matches `dynvec_destroy`'s rule: destroy children before destroying the parent.
+
+---
+
+## 3. Preview: Doubly Linked Lists and BST Deletion
+
+Unit 07 stops at singly linked chains and insert-only BSTs. Two structures you will meet in CS 240 and later assignments round out the picture, and both reuse ideas you just learned.
+
+### Doubly linked list: $O(1)$ unlink given the node pointer
+
+Unlinking a node from a singly linked list first requires *finding the previous node* (or running a `**pp` scan), which costs $O(n)$. Adding one backward pointer removes that search entirely:
+
+```text
+struct dnode {
+  int item;
+  struct dnode *prev; // back toward the head side
+  struct dnode *next; // forward toward the tail side
+};
+
+head -> [30] <---> [20] <---> [10] <- tail
+every box holds { prev, item, next }
+middle links: [30].next = [20] and [20].prev = [30] (both directions!)
+ends:         [30].prev = NULL and [10].next = NULL
+```
+
+Handed a pointer `d` straight to any node (even the tail), unlinking never walks the list:
+
+```text
+if (d->prev != NULL) { d->prev->next = d->next; } else { head = d->next; }
+if (d->next != NULL) { d->next->prev = d->prev; } else { tail = d->prev; }
+free(d);
+```
+
+Patch the two neighbouring pointers, free, done: $O(1)$ worst case. The price is one extra pointer per node and updating both directions on every insert.
+
+### BST deletion (`bst_remove`): exactly three cases
+
+`bst.c` inserts but never deletes. Once a search finds the victim node `v`, deletion falls into three cases:
+
+1. **0 children (leaf):** free `v` and write `NULL` into the parent slot that pointed to it.
+2. **1 child:** splice the child up into the parent's slot, then free `v` (the same shape as `llist_remove_first`).
+3. **2 children:** removing `v` outright would orphan two subtrees. Copy the **in-order successor** (the smallest key in `v->right`, found by walking `left` from `v->right` until `NULL`, exactly like `tree_min` in `solutions.c`) into `v->key`, then delete that successor node instead. The successor has no left child by construction, so the recursive delete always lands in case 1 or 2 and terminates.
+
+```text
+before:           after copying 12 up:   after freeing the old leaf 12:
+     10                  12                     12
+    /  \                /  \                   /  \
+   5    15             5    15                5    15
+       /                   /                       (15 is now a leaf)
+      12                  12
+```
+
+Deleting the in-order **predecessor** (largest key of the left subtree) works symmetrically; the successor is the classic textbook choice. Trace all three cases on paper now, because a later assignment asks you to implement `bst_remove` in C.
 
 ---
 

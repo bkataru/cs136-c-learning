@@ -38,7 +38,7 @@ static unsigned long hash_str(const char *s) {
 
 Watch three critical engineering rules in those 8 lines:
 1. **Determinism:** Calling `hash_str("cherry")` twice *must* return the exact same integer every time (never mix random numbers or pointer addresses into a string hash!).
-2. **`unsigned long`:** `h * 33 + ch` intentionally overflows 64 bits on long strings. In C99, signed integer overflow is Undefined Behavior, whereas **unsigned overflow is guaranteed wraparound modulo $2^{64}$**.
+2. **`unsigned long`:** `h * 33 + ch` intentionally overflows on long strings. In C99, signed integer overflow is Undefined Behavior, whereas **unsigned overflow is guaranteed wraparound modulo $2^w$ (where $w$ is the bit width of unsigned long, 32 on Windows LLP64 or 64 on Linux/macOS LP64)**.
 3. **`(unsigned char)s[i]`:** Keeps negative `char` values from sign-extending into huge negative numbers before converting to `unsigned long`.
 
 ---
@@ -151,6 +151,8 @@ void hashset_destroy(HashSet *hs) {
 }
 ```
 
+The same chaining skeleton also builds a **dictionary**: give each node a value field next to `key`, and a string-to-`int` dictionary (`IntDict` in `assignments.md` Problems 5 & 6 and `solutions.c`) follows immediately, with `dict_set` updating an existing node's value in place or inserting a new node, `dict_get` writing `*out_val` on a hit, and `dict_increment` turning the pair into a word-frequency counter. Set vs. dictionary is then purely a question of what the node stores.
+
 ---
 
 ## 3. Load Factor ($\alpha$) and Rehashing
@@ -194,6 +196,35 @@ Instead of linked lists outside the array, **linear probing** stores keys *direc
 - To insert `key`, compute `idx = hash(key) % cap`. If `slots[idx]` is occupied by something else, probe `idx + 1`, `idx + 2`, ... (wrapping `% cap`) until finding an empty slot.
 - **Deletion trap!** Suppose `A` and `B` both hashed to slot `2`, so `A` took `2` and `B` probed into `3`. Now you delete `A` by marking slot `2` as `EMPTY`. What happens when someone later searches for `B`? Search hashes `B` to `2`, sees `EMPTY`, and **falsely concludes `B` is absent**!
 - **Fix:** Mark deleted slots with a third **`DELETED` (tombstone)** state: searches *skip past* `DELETED` and stop only on `EMPTY`, while inserts can *reuse* `DELETED` slots once they finish checking for duplicates! You will build a complete linear-probing `ProbeSet` in `assignments.md` Problem 7.
+
+### Worked trace: 5 slots, $h(k) = k \bmod 5$
+
+Insert `12, 7, 17`, delete `7`, then search `17`. Every step follows the one rule: *probe forward on collision, never stop on `DELETED`*.
+
+```text
+Step 1: insert 12 -> h(12) = 12 % 5 = 2, slot 2 is EMPTY
+  [0] EMPTY          [1] EMPTY          [2] OCCUPIED(12)
+  [3] EMPTY          [4] EMPTY
+
+Step 2: insert 7 -> h(7) = 2, slot 2 OCCUPIED -> probe 3, EMPTY
+  [0] EMPTY          [1] EMPTY          [2] OCCUPIED(12)
+  [3] OCCUPIED(7)    [4] EMPTY
+
+Step 3: insert 17 -> h(17) = 2 -> slot 2 OCCUPIED -> slot 3 OCCUPIED
+        -> probe 4, EMPTY
+  [0] EMPTY          [1] EMPTY          [2] OCCUPIED(12)
+  [3] OCCUPIED(7)    [4] OCCUPIED(17)
+
+Step 4: delete 7 -> mark slot 3 DELETED (do NOT write EMPTY!)
+  [0] EMPTY          [1] EMPTY          [2] OCCUPIED(12)
+  [3] DELETED        [4] OCCUPIED(17)
+
+Step 5: search 17 -> h(17) = 2: slot 2 holds 12 (keep probing!),
+        slot 3 is DELETED (skip it!), slot 4 holds 17 -> found in
+        3 probes.
+```
+
+Watch what step 5 would do if step 4 had written `EMPTY` into slot `3`: the search would stop at the first `EMPTY` and **falsely report `17` absent**, even though `17` sits one slot further on. The tombstone keeps the probe chain connected; the cost is that `DELETED` slots stay reserved until a rehash or full rebuild clears them all at once.
 
 ---
 

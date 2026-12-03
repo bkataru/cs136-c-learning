@@ -15,11 +15,11 @@ int *filter_positive_alloc(const int a[], int len, int *out_len);
 
 // make_squares_heap(n) allocates and returns [0, 1, 4, ..., (n-1)^2].
 // Returns NULL if n == 0 or if malloc fails.
-// requires: n >= 0
+// requires: 0 <= n <= 46341 (so the largest square (n - 1)^2 fits in int)
 // effects: allocates heap memory; caller must free() returned pointer!
 // time: O(n)
 int *make_squares_heap(int n) {
-  assert(n >= 0);
+  assert(n >= 0 && n <= 46341);
   if (n == 0) {
     return NULL;
   }

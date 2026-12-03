@@ -25,9 +25,9 @@ s:    | 'a' | 'b' | 'c' | '\0' | '\0' | '\0' | '\0' | '\0' |
 3. Setting `s[1] = '\0'` truncates the C string to `"a"`: `strlen(s) == 1`, while `s[2]` is still `'c'` sitting invisibly past the terminator!
 
 ### Problem 3: Three String Bugs
-1. `char buf[5] = "Hi, ";` leaves zero spare room; `"Hi, "` already takes 5 bytes (`'H','i',',',' ','\0'`). Even worse, there's no space to append `name` later.
+1. `char buf[4] = "Hi, ";` has no room for the terminator: `"Hi, "` needs 5 bytes (`'H','i',',',' ','\0'`) but the array holds only 4, so C99 stores the four visible characters and silently drops the `'\0'`. `buf` is then not a valid C string, and any `strlen(buf)` or append walks off the end into neighboring stack bytes (the exact bug `my_strcpy_bounded`'s `len + 1 > cap` check exists to prevent).
 2. `name == "Aaron"` compares pointer addresses instead of string characters! Fix: `strcmp(name, "Aaron") == 0`.
-3. `char *tag = "cs136"; tag[0] = 'C';` attempts to mutate a read-only string literal (**Undefined Behavior** / segfault). Fix: `char tag[] = "cs136";` (and mark `lit` pointers `const char *`).
+3. `char *tag = "cs136"; tag[0] = 'C';` attempts to mutate a read-only string literal (**Undefined Behavior** / segfault). Fix: `char tag[] = "cs136";` (and mark literal pointers `const char *`).
 
 ---
 
@@ -170,8 +170,8 @@ const char *my_strchr(const char *s, char target) {
 ### Problem 9: `trim_trailing_spaces`
 
 ```c
-// trim_trailing_spaces(s) removes trailing whitespace (' ' or '\t' or '\n')
-// by moving the '\0' terminator left in O(|s|) time.
+// trim_trailing_spaces(s) removes trailing whitespace per isspace by
+// moving the '\0' terminator left in O(|s|) time.
 // requires: s != NULL
 // effects: mutates s
 void trim_trailing_spaces(char *s) {
@@ -241,7 +241,7 @@ A tiny two-state automaton (`in_word = false / true`) increments `words` only on
 ```c
 // matrix_trace(m, n) returns the sum of main diagonal entries m[i][i].
 // requires: 0 <= n <= 4, (n == 0 || m != NULL)
-int matrix_trace(const int m[][4], int n) {
+int matrix_trace(int m[][4], int n) {
   assert(n >= 0 && n <= 4 && (n == 0 || m != NULL));
   int sum = 0;
   for (int i = 0; i < n; ++i) {

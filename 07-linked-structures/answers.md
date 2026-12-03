@@ -82,6 +82,8 @@ Subtle point: notice when `(*pp)->item == target`, we do **not** advance `pp = &
 ```c
 // llist_merge_sorted(a, b) splices two sorted lists into one sorted list
 // in O(|a| + |b|) time and O(1) extra space (reusing existing nodes!).
+// effects: consumes a and b (reuses existing nodes; do not free a or b
+//          separately)
 struct lnode *llist_merge_sorted(struct lnode *a, struct lnode *b) {
   struct lnode dummy = {0, NULL};
   struct lnode *tail = &dummy;
@@ -100,7 +102,7 @@ struct lnode *llist_merge_sorted(struct lnode *a, struct lnode *b) {
 }
 ```
 
-A stack dummy head node (`struct lnode dummy`) avoids writing an initial `if (a->item <= b->item)` split just to pick `res_head`, and `dummy` vanishes automatically when the function returns `dummy.next`! Notice `tail->next = (a != NULL) ? a : b;` attaches the remaining sorted chain in $O(1)$ without looping node-by-node.
+A stack dummy head node (`struct lnode dummy`) avoids writing an initial `if (a->item <= b->item)` split just to pick `res_head`, and `dummy` vanishes automatically when the function returns `dummy.next`! Notice `tail->next = (a != NULL) ? a : b;` attaches the remaining sorted chain in $O(1)$ without looping node-by-node. The `effects` line documents the ownership transfer: the merge **consumes** both lists, so the caller must not `free_chain(a)` or `free_chain(b)` afterwards; freeing the merged list once frees every node exactly once.
 
 ### Problem 7 & 8: `llist_has_cycle` and `llist_middle`
 
@@ -141,7 +143,7 @@ Why must `llist_has_cycle` check `slow == fast` **after** advancing `slow` and `
 ```c
 // tree_min(root) returns the smallest key in a non-empty BST by walking left.
 // requires: root != NULL, root is a valid BST
-int tree_min(const struct tnode *root) {
+int tree_min(const struct bst_node *root) {
   assert(root != NULL);
   while (root->left != NULL) {
     root = root->left;
@@ -151,7 +153,7 @@ int tree_min(const struct tnode *root) {
 
 // tree_max(root) returns the largest key in a non-empty BST by walking right.
 // requires: root != NULL, root is a valid BST
-int tree_max(const struct tnode *root) {
+int tree_max(const struct bst_node *root) {
   assert(root != NULL);
   while (root->right != NULL) {
     root = root->right;
@@ -160,7 +162,7 @@ int tree_max(const struct tnode *root) {
 }
 
 // tree_count_leaves(root) counts nodes whose left and right are both NULL.
-int tree_count_leaves(const struct tnode *root) {
+int tree_count_leaves(const struct bst_node *root) {
   if (root == NULL) {
     return 0;
   }
@@ -174,7 +176,7 @@ int tree_count_leaves(const struct tnode *root) {
 ### Problem 11: `tree_is_valid_bst`
 
 ```c
-static bool valid_bst_range(const struct tnode *n,
+static bool valid_bst_range(const struct bst_node *n,
                             long long lo, long long hi) {
   if (n == NULL) {
     return true;
@@ -187,8 +189,8 @@ static bool valid_bst_range(const struct tnode *n,
 }
 
 // tree_is_valid_bst(root) verifies the strict global BST ordering invariant
-// (not just local parent-child checks!) using (lo, hi) bounds.
-bool tree_is_valid_bst(const struct tnode *root) {
+// (not only local parent-child checks!) using (lo, hi) bounds.
+bool tree_is_valid_bst(const struct bst_node *root) {
   return valid_bst_range(root, (long long)INT_MIN - 1, (long long)INT_MAX + 1);
 }
 ```

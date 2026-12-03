@@ -1,6 +1,6 @@
-# CS136 Quick Reference: Racket to C99
+# CS 136 Quick Reference: Racket to C99
 
-Every rule and idiom below appears in verified files across this repository. Run `make test` from the root to compile and test every example.
+Every rule and idiom below appears in verified files across this repository. Run `python3 scripts/verify_cs136.py` or `make test` from the root to compile and test every example.
 
 ## 1. Paradigm Shift (CS 135 to CS 136)
 
@@ -76,4 +76,4 @@ Read pointer declarations right-to-left around the `*`:
 7. **Missing `'\0'`:** A `char` array without a null terminator is not a C string; `strlen` walks out of bounds.
 8. **Signed integer overflow:** `INT_MAX + 1` is UB in C99 (unlike wraparound). Use `long long` for spikes or `lo + (hi - lo) / 2` for binary search midpoints.
 9. **Side effects inside `assert(...)`:** `NDEBUG` strips `assert` in release builds; never put `scanf` or mutations inside `assert`.
-10. **Leaks, double-free, and use-after-free:** Every `malloc`/`calloc` needs one `free`, and every freed pointer becomes `NULL`.
+10. **Leaks, double-free, and use-after-free:** Every `malloc`/`calloc` needs one `free`, and `free(p)` does **not** clear `p`: explicitly write `p = NULL;` afterward so accidental re-use or double-free fails safely.

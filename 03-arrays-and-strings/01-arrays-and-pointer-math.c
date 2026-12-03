@@ -12,7 +12,7 @@ int array_sum(const int a[], int len);
 int array_sum_ptr(const int *begin, const int *end);
 int *find_first_mutable(int *a, int len, int target);
 void reverse_array(int a[], int len);
-int sum_matrix_diagonal(const int m[][MATRIX_COLS], int rows);
+int sum_matrix_diagonal(int m[][MATRIX_COLS], int rows);
 size_t decayed_param_size(const int a[]);
 
 // array_sum(a, len) returns the sum of a[0..len-1].
@@ -80,7 +80,7 @@ void reverse_array(int a[], int len) {
 // Notice the column bound MATRIX_COLS MUST be known at compile time so C
 // computes row stride = MATRIX_COLS * sizeof(int).
 // requires: rows >= 0 && rows <= MATRIX_COLS, (rows == 0 || m != NULL)
-int sum_matrix_diagonal(const int m[][MATRIX_COLS], int rows) {
+int sum_matrix_diagonal(int m[][MATRIX_COLS], int rows) {
   assert(rows >= 0 && rows <= MATRIX_COLS);
   assert(rows == 0 || m != NULL);
   int total = 0;

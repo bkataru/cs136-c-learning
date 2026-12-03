@@ -38,7 +38,7 @@ Implement a separate-chaining dictionary mapping heap-copied string keys to `int
 ### Problem 7: `ProbeSet` Linear Probing with Tombstones *(challenge)*
 Implement an open-addressing integer hash set (`ProbeSet`) using states `{SLOT_EMPTY, SLOT_OCCUPIED, SLOT_DELETED}`:
 - `pset_contains`: stops **only** on `SLOT_EMPTY` (or scanning all `cap` slots), stepping over `SLOT_DELETED`.
-- `pset_insert`: scans past `SLOT_DELETED` to verify `key` is not already present further down the probe sequence, then inserts into the **first** `SLOT_DELETED` encountered (or the `SLOT_EMPTY` slot if none).
+- `pset_insert`: scans past `SLOT_DELETED` to verify `key` is not already present further down the probe sequence, then inserts into the **first** `SLOT_DELETED` encountered (or the `SLOT_EMPTY` slot if none). Returns `false` if `key` is already present **or** the fixed-capacity table is completely full (no `SLOT_EMPTY` and no `SLOT_DELETED` slot left anywhere in the probe sequence).
 - `pset_remove`: marks a found slot as `SLOT_DELETED` (`return true`). Verify in `solutions.c` that deleting an earlier colliding key leaves later keys reachable!
 
 ### Problem 8: `two_sum_hash` *(medium-challenge)*

@@ -113,9 +113,11 @@ A subtle rule CS 136 tests: you can *always* pass a mutable `int *` (`&first`) i
 // divide_with_opt_rem(a, b, out_rem) returns a / b and optionally writes the
 // remainder if out_rem is non-NULL.
 // requires: b != 0
+// requires: !(a == INT_MIN && b == -1) (that division overflows int)
 // effects: mutates *out_rem when out_rem != NULL
 int divide_with_opt_rem(int a, int b, int *out_rem) {
   assert(b != 0);
+  assert(!(a == INT_MIN && b == -1));
   if (out_rem != NULL) {
     *out_rem = a % b;
   }
@@ -123,7 +125,7 @@ int divide_with_opt_rem(int a, int b, int *out_rem) {
 }
 ```
 
-In `main`: `divide_with_opt_rem(23, 5, NULL)` returns `4` without crashing, and `divide_with_opt_rem(23, 5, &rem)` returns `4` while setting `rem = 3`.
+In `main`: `divide_with_opt_rem(23, 5, NULL)` returns `4` without crashing, and `divide_with_opt_rem(23, 5, &rem)` returns `4` while setting `rem = 3`. Because `INT_MIN / -1` is the one signed division that overflows `int`, the second `requires:` line rules that pair out and the `assert` enforces it at runtime.
 
 ---
 

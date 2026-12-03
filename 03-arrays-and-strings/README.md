@@ -26,6 +26,8 @@ In C, an array is a contiguous block of equal-sized boxes sitting side by side i
 
 ## Verification
 
+From the repository root, `make test` builds every unit's programs with sanitizers, runs them, and checks the 80-column style rule. To build and run just this unit's three programs on a POSIX shell:
+
 ```sh
 clang -std=c99 -Wall -Wextra -Werror -pedantic -g -fsanitize=address,undefined 01-arrays-and-pointer-math.c -o /tmp/u3_01 && /tmp/u3_01
 clang -std=c99 -Wall -Wextra -Werror -pedantic -g -fsanitize=address,undefined 02-c-strings.c -o /tmp/u3_02 && /tmp/u3_02

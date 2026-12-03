@@ -41,10 +41,13 @@ int dynvec_get(const DynVec *v, int idx);
 void dynvec_set(DynVec *v, int idx, int val);
 
 // dynvec_push(v, val) appends val at the end, doubling capacity if full.
+// Returns true on success. Returns false cleanly (leaving v valid and
+// unchanged) when doubling would overflow int capacity or realloc fails!
 // requires: v != NULL
-// effects: mutates *v (may reallocate internal buffer)
+// effects: on success mutates *v (may reallocate internal buffer);
+//          on failure v is left completely untouched
 // time: O(1) amortized, O(n) worst-case when resizing
-void dynvec_push(DynVec *v, int val);
+bool dynvec_push(DynVec *v, int val);
 
 // dynvec_pop(v) removes and returns the last element.
 // requires: v != NULL, dynvec_len(v) > 0

@@ -27,10 +27,11 @@ If `realloc(*p, ...)` fails and returns `NULL`, writing `*p = realloc(...)` dire
 
 ```c
 // iota_alloc(start, count) returns [start, start+1, ..., start+count-1].
-// requires: count >= 0
+// requires: count >= 0, start + count - 1 fits in int
 // effects: allocates heap memory (NULL if count == 0); caller must free()
 int *iota_alloc(int start, int count) {
   assert(count >= 0);
+  assert(count == 0 || (long long)start + (count - 1) <= INT_MAX);
   if (count == 0) {
     return NULL;
   }
@@ -49,10 +50,12 @@ int *iota_alloc(int start, int count) {
 
 ```c
 // concat_arrays(a, na, b, nb) allocates a new array holding a followed by b.
-// requires: na >= 0, nb >= 0, (na == 0 || a != NULL), (nb == 0 || b != NULL)
+// requires: na >= 0, nb >= 0, na + nb fits in int,
+//           (na == 0 || a != NULL), (nb == 0 || b != NULL)
 // effects: allocates heap memory (NULL if na + nb == 0); caller must free()
 int *concat_arrays(const int a[], int na, const int b[], int nb) {
   assert(na >= 0 && nb >= 0);
+  assert(na <= INT_MAX - nb);
   assert(na == 0 || a != NULL);
   assert(nb == 0 || b != NULL);
   int total = na + nb;

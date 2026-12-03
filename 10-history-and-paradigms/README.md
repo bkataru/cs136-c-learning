@@ -4,7 +4,7 @@
 
 ## What This Unit Is About
 
-CS 135 ended with Babbage, Church, and Turing. This final unit continues that timeline into the decades that built every tool in CS 136: McCarthy inventing Lisp and garbage collection (1959), Thompson and Ritchie designing Unix and C (1972), Parnas and Liskov formalizing information hiding and Abstract Data Types (1972-1974), and Hoare inventing Quicksort (1961) and `NULL` (1965). It then compares how **C99**, **C++**, **Java**, **ML**, and **Haskell** solve the exact same abstraction problems using verified C `void *` + function pointers.
+CS 135 ended with Babbage, Church, and Turing. This final unit continues that timeline into the decades that built every tool in CS 136: McCarthy inventing Lisp and garbage collection (1959), Thompson and Ritchie designing Unix and C (1969-1973), Parnas and Liskov formalizing information hiding and Abstract Data Types (1972-1974), and Hoare inventing Quicksort (1961) and `NULL` (1965). It then compares how **C99**, **C++**, **Java**, **ML**, and **Haskell** solve the exact same abstraction problems using verified C `void *` + function pointers.
 
 ## Files in This Unit
 
@@ -26,4 +26,4 @@ clang -std=c99 -Wall -Wextra -Werror -pedantic -g -fsanitize=address,undefined s
 
 ## Key Terms Checklist
 
-John McCarthy & Lisp GC (1959) · Dennis Ritchie & Ken Thompson (Unix/C, 1972) · David Parnas (information hiding, 1972) · Barbara Liskov (CLU & ADTs, 1974) · Tony Hoare (`NULL`, Quicksort) · `void *` generic pointers · function pointers · comparator contract (`< 0`, `0`, `> 0`) · C++ templates/RAII · Java interfaces/GC · ML modules/functors · Haskell typeclasses & purity
+John McCarthy & Lisp GC (1959) · Dennis Ritchie & Ken Thompson (Unix/C, 1969-1973) · David Parnas (information hiding, 1972) · Barbara Liskov (CLU & ADTs, 1974) · Tony Hoare (`NULL`, Quicksort) · `void *` generic pointers · function pointers · comparator contract (`< 0`, `0`, `> 0`) · C++ templates/RAII · Java interfaces/GC · ML modules/functors · Haskell typeclasses & purity

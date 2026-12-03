@@ -13,10 +13,10 @@ struct lnode {
   struct lnode *next;
 };
 
-struct tnode {
+struct bst_node {
   int key;
-  struct tnode *left;
-  struct tnode *right;
+  struct bst_node *left;
+  struct bst_node *right;
 };
 
 struct lnode *llist_append_tail(struct lnode *head, int val);
@@ -26,11 +26,11 @@ bool llist_has_cycle(const struct lnode *head);
 const struct lnode *llist_middle(const struct lnode *head);
 void free_chain(struct lnode *head);
 
-int tree_min(const struct tnode *root);
-int tree_max(const struct tnode *root);
-int tree_count_leaves(const struct tnode *root);
-bool tree_is_valid_bst(const struct tnode *root);
-void free_tree(struct tnode *root);
+int tree_min(const struct bst_node *root);
+int tree_max(const struct bst_node *root);
+int tree_count_leaves(const struct bst_node *root);
+bool tree_is_valid_bst(const struct bst_node *root);
+void free_tree(struct bst_node *root);
 
 static struct lnode *new_lnode(int val, struct lnode *next) {
   struct lnode *n = malloc(sizeof(*n));
@@ -84,6 +84,8 @@ struct lnode *llist_remove_all(struct lnode *head, int target) {
 
 // llist_merge_sorted(a, b) splices two sorted lists into one sorted list
 // in O(|a| + |b|) time and O(1) extra space (reusing existing nodes!).
+// effects: consumes a and b (reuses existing nodes; do not free a or b
+//          separately)
 struct lnode *llist_merge_sorted(struct lnode *a, struct lnode *b) {
   struct lnode dummy = {0, NULL};
   struct lnode *tail = &dummy;
@@ -129,8 +131,9 @@ const struct lnode *llist_middle(const struct lnode *head) {
   return slow;
 }
 
-static struct tnode *new_tnode(int k, struct tnode *l, struct tnode *r) {
-  struct tnode *n = malloc(sizeof(*n));
+static struct bst_node *new_bst_node(int k, struct bst_node *l,
+                                     struct bst_node *r) {
+  struct bst_node *n = malloc(sizeof(*n));
   assert(n != NULL);
   n->key = k;
   n->left = l;
@@ -138,7 +141,7 @@ static struct tnode *new_tnode(int k, struct tnode *l, struct tnode *r) {
   return n;
 }
 
-void free_tree(struct tnode *root) {
+void free_tree(struct bst_node *root) {
   if (root == NULL) {
     return;
   }
@@ -149,7 +152,7 @@ void free_tree(struct tnode *root) {
 
 // tree_min(root) returns the smallest key in a non-empty BST by walking left.
 // requires: root != NULL, root is a valid BST
-int tree_min(const struct tnode *root) {
+int tree_min(const struct bst_node *root) {
   assert(root != NULL);
   while (root->left != NULL) {
     root = root->left;
@@ -159,7 +162,7 @@ int tree_min(const struct tnode *root) {
 
 // tree_max(root) returns the largest key in a non-empty BST by walking right.
 // requires: root != NULL, root is a valid BST
-int tree_max(const struct tnode *root) {
+int tree_max(const struct bst_node *root) {
   assert(root != NULL);
   while (root->right != NULL) {
     root = root->right;
@@ -168,7 +171,7 @@ int tree_max(const struct tnode *root) {
 }
 
 // tree_count_leaves(root) counts nodes whose left and right are both NULL.
-int tree_count_leaves(const struct tnode *root) {
+int tree_count_leaves(const struct bst_node *root) {
   if (root == NULL) {
     return 0;
   }
@@ -178,7 +181,7 @@ int tree_count_leaves(const struct tnode *root) {
   return tree_count_leaves(root->left) + tree_count_leaves(root->right);
 }
 
-static bool valid_bst_range(const struct tnode *n,
+static bool valid_bst_range(const struct bst_node *n,
                             long long lo, long long hi) {
   if (n == NULL) {
     return true;
@@ -191,8 +194,8 @@ static bool valid_bst_range(const struct tnode *n,
 }
 
 // tree_is_valid_bst(root) verifies the strict global BST ordering invariant
-// (not just local parent-child checks!) using (lo, hi) bounds.
-bool tree_is_valid_bst(const struct tnode *root) {
+// (not only local parent-child checks!) using (lo, hi) bounds.
+bool tree_is_valid_bst(const struct bst_node *root) {
   return valid_bst_range(root, (long long)INT_MIN - 1, (long long)INT_MAX + 1);
 }
 
@@ -233,17 +236,19 @@ int main(void) {
   free_chain(m);
 
   // Problem 9, 10, 11: BST min, max, leaves, valid_bst
-  struct tnode *good = new_tnode(10,
-      new_tnode(5, new_tnode(2, NULL, NULL), new_tnode(7, NULL, NULL)),
-      new_tnode(15, NULL, new_tnode(20, NULL, NULL)));
+  struct bst_node *good = new_bst_node(10,
+      new_bst_node(5,
+          new_bst_node(2, NULL, NULL), new_bst_node(7, NULL, NULL)),
+      new_bst_node(15, NULL, new_bst_node(20, NULL, NULL)));
   assert(tree_min(good) == 2 && tree_max(good) == 20);
   assert(tree_count_leaves(good) == 3);
   assert(tree_is_valid_bst(good));
 
   // Classic trap tree: 12 is > 5 (valid locally) but > 10 (invalid globally!)
-  struct tnode *bad = new_tnode(10,
-      new_tnode(5, new_tnode(2, NULL, NULL), new_tnode(12, NULL, NULL)),
-      new_tnode(15, NULL, NULL));
+  struct bst_node *bad = new_bst_node(10,
+      new_bst_node(5,
+          new_bst_node(2, NULL, NULL), new_bst_node(12, NULL, NULL)),
+      new_bst_node(15, NULL, NULL));
   assert(!tree_is_valid_bst(bad));
 
   free_tree(good);

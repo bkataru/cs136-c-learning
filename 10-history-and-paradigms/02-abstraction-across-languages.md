@@ -1,6 +1,6 @@
 # 10-02: Abstraction and Code Reuse Across C, C++, Java, ML, and Haskell
 
-**File:** `02-paradigm-demo.c` (compile: `clang -std=c99 -Wall -Wextra -Werror -pedantic 02-paradigm-demo.c`)
+**File:** `02-paradigm-demo.c` (compile: `clang -std=c99 -Wall -Wextra -Werror -pedantic -g -fsanitize=address,undefined 02-paradigm-demo.c`)
 
 ## Learning Goals
 
@@ -81,7 +81,7 @@ int generic_count_if(const void *base, int len, size_t elem_size,
 }
 ```
 
-Why cast `base` to `const char *bytes` before adding `i * elem_size`? Because `sizeof(void)` is undefined in ISO C99, so `base + 1` fails to compile under `-pedantic`! Converting to `const char *` (1 byte per step) lets us compute exact byte offsets portably across both `int[]` (`elem_size = 4`) and `double[]` (`elem_size = 8`).
+Why cast `base` to `const char *bytes` before adding `i * elem_size`? Applying `sizeof` to `void` is an ISO C99 constraint violation, and `base + 1` triggers a `-pedantic` warning that `-Werror` turns into an error! Converting to `const char *` (1 byte per step) lets us compute exact byte offsets portably across both `int[]` (`elem_size = 4`) and `double[]` (`elem_size = 8`).
 
 And C's built-in `<stdlib.h>` `qsort` uses the **exact same `void *` + `elem_size` + function pointer design**:
 
@@ -131,4 +131,4 @@ Look at why CS 135 and CS 136 sit back-to-back before **CS 246 (C++)** and **CS 
 
 ## Fun Hook
 
-In C99, you write `(const void *base, size_t n, size_t elem_size, int (*cmp)(const void *, const void *))` to sort arrays generically without knowing `T`. In C++ (next semester in CS 246!), `std::sort(v.begin(), v.end())` generates custom inline machine code per type `T` that runs **2x to 5x faster** than C's `qsort` because the compiler can inline the comparison instead of paying an indirect function-pointer call on every comparison! Seeing how painful `void *` + `elem_size` is in C makes C++ templates and Haskell typeclasses feel like pure magic when you meet them.
+In C99, you write `(const void *base, size_t n, size_t elem_size, int (*cmp)(const void *, const void *))` to sort arrays generically without knowing `T`. In C++ (next semester in CS 246!), `std::sort(v.begin(), v.end())` generates custom inline machine code per type `T` that is often noticeably faster because the compiler inlines the comparison directly instead of making an indirect function-pointer call on every element! Seeing how painful `void *` + `elem_size` is in C makes C++ templates and Haskell typeclasses feel like pure magic when you meet them.

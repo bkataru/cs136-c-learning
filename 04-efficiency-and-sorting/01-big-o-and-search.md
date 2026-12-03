@@ -1,4 +1,4 @@
-# 04-01: Big-O Analysis, Scheme vs. C Costs, and Binary Search
+# 04-01: Big-O Analysis, Racket Lists vs. C Arrays, and Binary Search
 
 **File:** `01-big-o-and-search.c` (compile with `clang -std=c99 -Wall -Wextra -Werror -pedantic`)
 
@@ -14,7 +14,7 @@ By the end of this lesson you can:
 
 ---
 
-## 1. Counting Operations: What Big-O Actually Measures
+## 1. Counting Operations: What Big-O Measures
 
 Hardware speeds double every few years, so counting nanoseconds tells you little about whether an algorithm survives 1,000,000 inputs. **Big-$O$ notation** measures how the number of basic operations ($+, <, =$, array lookup) scales as input size $n$ grows huge.
 
@@ -32,11 +32,11 @@ Look at that bottom-right number: half a trillion steps takes minutes instead of
 
 ---
 
-## 2. Scheme Lists vs. C Arrays: Same Idea, Different Costs
+## 2. Racket Lists vs. C Arrays: Same Idea, Different Costs
 
-Because CS 136 asks Big-$O$ questions on both Scheme and C code, keep this table close:
+Because CS 136 asks Big-$O$ questions on both Scheme/Racket list code and C code, keep this table close:
 
-| Operation | CS 135 Linked List | C Stack Array (or ASL Vector) |
+| Operation | Racket List | C Stack Array (or ASL Vector) |
 |---|---|---|
 | Access element `i` (`list-ref` vs `a[i]`) | $O(i) \subseteq O(n)$ | **$O(1)$** |
 | Prepend (`cons x lst` vs shifting array) | **$O(1)$** | $O(n)$ (must shift every element) |
@@ -213,6 +213,20 @@ Check why `hi = mid` (not `mid - 1`!) is right:
 - Whenever `a[mid] >= target`, `mid` itself might be the very first index `>= target`, so we must keep `mid` inside `[lo, hi]` by setting `hi = mid`.
 - Whenever `a[mid] < target`, `mid` definitely cannot be the answer, so `lo = mid + 1` safely skips it.
 - Because `lo < hi` ensures `mid = lo + (hi - lo) / 2 < hi`, setting `hi = mid` strictly shrinks the gap `hi - lo` on every step, guaranteeing termination when `lo == hi`!
+
+---
+
+## 6. Logarithmic-Time List & Sequence Operations
+
+Why can Racket's `list-ref` never beat $O(i)$? A Racket list is a chain of `cons` nodes, so reaching element `i` means following `i` first/rest hops one at a time: there is no shortcut from node `0` to node `500` that skips the `499` nodes in between. A C array instead computes the element's address with one multiplication (`base + i * sizeof *p`), which is what makes the very same access $O(1)$.
+
+$O(\log n)$ time comes from a different shape of algorithm entirely: **each step throws away half of the remaining candidates**. Every halving function in this lesson shares that shape:
+
+- `binary_search` and `lower_bound` cut the search interval in half per comparison, so even a 1,000,000-element array needs at most about 20 comparisons.
+- `log2_floor` halves `n` until it reaches `1`, looping exactly $\lfloor \log_2 n \rfloor$ times.
+- A balanced binary search tree (Unit 07) halves the candidate subtree at every node, so searching $n$ keys costs $O(\text{height}) = O(\log n)$.
+
+That halving structure also explains why CS 135-style recursion over a **balanced** tree runs in time proportional to the tree's height, $O(\log n)$: each recursive call descends into one subtree of half the size and never touches the other half. Traversing a linear list, by contrast, must visit every node, so it stays $O(n)$ no matter how the calls are arranged. The practical payoff of sorting first: pay $O(n \log n)$ once, then every later search drops from $O(n)$ to $O(\log n)$.
 
 ---
 

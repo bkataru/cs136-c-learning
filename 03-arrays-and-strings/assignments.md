@@ -27,7 +27,7 @@ Trace `char s[8] = "abc";` in memory (draw all 8 boxes):
 Find all three bugs before compiling:
 ```text
 void greet(const char *name) {
-  char buf[5] = "Hi, ";
+  char buf[4] = "Hi, ";
   if (name == "Aaron") {
     buf[0] = 'h';
   }
@@ -67,4 +67,4 @@ Write `void caesar_cipher(char *s, int shift)` (`requires: s != NULL`) shifting 
 Write `int count_words(const char *s)` (`requires: s != NULL`) returning the number of whitespace-separated words in `s`. Handle leading spaces, multiple consecutive spaces, tabs, and empty strings (`"  cs136  c   rules "` returns `3`).
 
 ### Problem 12: `matrix_trace` *(easy)*
-Write `int matrix_trace(const int m[][4], int n)` (`requires: 0 <= n <= 4, (n == 0 || m != NULL)`) returning the sum of main diagonal entries $m[i][i]$ for $0 \le i < n$.
+Write `int matrix_trace(int m[][4], int n)` (`requires: 0 <= n <= 4, (n == 0 || m != NULL)`) returning the sum of main diagonal entries $m[i][i]$ for $0 \le i < n$.

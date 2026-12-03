@@ -78,6 +78,8 @@ Why did early C programmers love pointers inside structs? Because updating a poi
 
 In CS 135, inserting `15` after the first element of `(list 10 20)` required allocating a brand-new `10` cell pointing to `(cons 15 (cons 20 empty))`. In ASL (and C), you allocate *one* new node `n-mid` and rewire `n1`'s `next` field in place:
 
+One language-level note: full `#lang racket` ships mutable pairs, so the same chain could be built from `mcons` cells and rewired with `set-mcar!` and `set-mcdr!`. HtDP teaching languages (ASL included) deliberately omit `mcons`, so this unit expresses a mutable list with `(define-struct mnode (val next))` plus the generated mutator `set-mnode-next!`. Both encodings carry the same idea: a mutable cell holding a value and a rewritable link to the next cell.
+
 ```racket
 (define-struct mnode (val next))
 ;; An MList is one of:
@@ -220,4 +222,4 @@ C gives you raw speed and zero GC pauses precisely because it puts **you** in ch
 
 ## Fun Hook
 
-In 1959, John McCarthy invented Lisp and its **garbage collector** so programmers would stop spending half their week tracking down dropped pointers by hand. Twelve years later, Dennis Ritchie designed **C** right after Unix outgrew assembly, deliberately leaving the garbage collector *out* so the operating system kernel could control every byte of hardware memory directly. CS 135 lived in McCarthy's world; CS 136 hands you Ritchie's keys.
+In 1958-1959, John McCarthy invented Lisp and its **garbage collector** so programmers would stop spending half their week tracking down dropped pointers by hand. Twelve years later, Dennis Ritchie designed **C** right after Unix outgrew assembly, deliberately leaving the garbage collector *out* so the operating system kernel could control every byte of hardware memory directly. CS 135 lived in McCarthy's world; CS 136 hands you Ritchie's keys.

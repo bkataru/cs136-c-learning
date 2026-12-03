@@ -2,6 +2,7 @@
 // Verified: clang -std=c99 -Wall -Wextra -Werror -pedantic
 
 #include <assert.h>
+#include <limits.h>
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdio.h>
@@ -174,8 +175,11 @@ void pset_destroy(ProbeSet *ps) {
   free(ps);
 }
 
-// pset_contains(ps, key) stops ONLY on SLOT_EMPTY, skipping SLOT_DELETED
-// tombstones so keys pushed past a deleted slot remain reachable!
+// pset_contains(ps, key) reports whether key is stored in ps.
+// Stops ONLY on SLOT_EMPTY, skipping SLOT_DELETED tombstones so keys
+// pushed past a deleted slot remain reachable!
+// requires: ps != NULL
+// time: O(cap)
 bool pset_contains(const ProbeSet *ps, int key) {
   assert(ps != NULL);
   int start = hash_int(key, ps->cap);
@@ -191,8 +195,14 @@ bool pset_contains(const ProbeSet *ps, int key) {
   return false;
 }
 
-// pset_insert(ps, key) inserts key in the first EMPTY or DELETED slot if not
-// already present (must still scan past DELETED to check for duplicates!).
+// pset_insert(ps, key) inserts key in the first EMPTY or DELETED slot if
+// not already present (must still scan past DELETED to check for
+// duplicates!). Returns false if key is already present OR if the
+// fixed-capacity table is completely full (no EMPTY and no DELETED slot
+// anywhere in the probe sequence).
+// requires: ps != NULL
+// effects: mutates ps (may refill a DELETED tombstone slot!)
+// time: O(cap)
 bool pset_insert(ProbeSet *ps, int key) {
   assert(ps != NULL);
   int start = hash_int(key, ps->cap);
@@ -221,6 +231,12 @@ bool pset_insert(ProbeSet *ps, int key) {
   return false; // table completely full
 }
 
+// pset_remove(ps, key) marks the slot holding key as SLOT_DELETED (a
+// tombstone) without clearing its key bytes. Returns true if key was
+// found and tombstoned, false if key is absent.
+// requires: ps != NULL
+// effects: mutates ps (tombstones are only cleared by a rebuild/rehash!)
+// time: O(cap)
 bool pset_remove(ProbeSet *ps, int key) {
   assert(ps != NULL);
   int start = hash_int(key, ps->cap);
@@ -252,9 +268,11 @@ bool two_sum_hash(const int a[], int len, int target,
   }
   ProbeSet *seen = pset_create(len * 2 + 1);
   for (int i = 0; i < len; ++i) {
-    int need = target - a[i];
-    if (pset_contains(seen, need)) {
-      *out_a = need;
+    // long long guards the subtraction: target - a[i] can overflow int!
+    long long need = (long long)target - a[i];
+    if (need >= INT_MIN && need <= INT_MAX
+        && pset_contains(seen, (int)need)) {
+      *out_a = (int)need;
       *out_b = a[i];
       pset_destroy(seen);
       return true;
@@ -304,6 +322,12 @@ int main(void) {
   int vb = 0;
   assert(two_sum_hash(nums, 5, 7, &va, &vb) && va + vb == 7); // 9 + (-2)
   assert(!two_sum_hash(nums, 5, 100, &va, &vb));
+
+  // Overflow guard: target - a[i] must not wrap around int arithmetic!
+  int extreme[] = {INT_MAX, -1, 5};
+  assert(!two_sum_hash(extreme, 3, INT_MIN, &va, &vb));
+  assert(two_sum_hash(extreme, 3, INT_MAX - 1, &va, &vb));
+  assert(va == INT_MAX && vb == -1);
 
   printf("solutions.c: all assertions passed!\n");
   return 0;

@@ -100,9 +100,9 @@ In CS 135, DrRacket's Stepper solved every problem by textual replacement: take 
 (check-expect (order-test-b) 20)
 ```
 
-If substitution worked, replacing `x` with `1` at the start of the `(+ ...)` would give `(+ 1 ...)` in `order-test-a` AND `(+ ... 1)` in `order-test-b`. Both would evaluate to `11`.
+Under naive CS 135 substitution, `x` is replaced with `1` at the start of the `(+ ...)`, so both `(+ x (begin (set! x 10) x))` and `(+ (begin (set! x 10) x) x)` would predict `(+ 1 1) = 2` if `set!` could not reach the already-substituted `1`s. Left-to-right box mutation instead produces `11` in `order-test-a` and `20` in `order-test-b`.
 
-Instead, Racket evaluates `(+ arg1 arg2)` left to right:
+Racket evaluates `(+ arg1 arg2)` left to right:
 1. In `order-test-a`, `arg1` reads `x`'s box (`1`) *before* `arg2` executes `(set! x 10)` (`10`). Result: `11`.
 2. In `order-test-b`, `arg1` mutates `x`'s box to `10` *before* `arg2` reads `x`'s box (`10`). Result: `20`.
 
@@ -110,7 +110,7 @@ Instead, Racket evaluates `(+ arg1 arg2)` left to right:
 
 ---
 
-## 4. Basic I/O in Scheme: Output as a Side Effect
+## 4. Basic I/O in Scheme: Output and Input
 
 Printing to the terminal does not produce a mathematical value either; it sends characters to standard output (`stdout`) as a side effect.
 
@@ -131,6 +131,8 @@ Printing to the terminal does not produce a mathematical value either; it sends 
 ```
 
 Notice `announce-step` prints `checkpoint: 42` on its own line *and* returns `42` because `val` is the final expression of `begin`. In Unit 01, `printf("checkpoint: %d\n", val);` does the same job in C (except C's `printf` returns how many characters were printed, which almost nobody uses).
+
+Console **input** completes the pair: `(read)` pulls the next Scheme datum (a number, symbol, string, or list) from standard input and returns it, the mirror image of `display` pushing one datum out to standard output. Together `read` and `display` cover both halves of basic I/O, and Unit 01's `scanf` / `strtol` loops are their C counterparts.
 
 ---
 

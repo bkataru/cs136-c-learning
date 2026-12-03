@@ -109,9 +109,11 @@ Look at `divmod`, `minmax3`, and `safe_div` in `01-stack-and-pointers.c`:
 ```c
 // divmod(a, b, out_q, out_r) computes quotient and remainder via pointers.
 // requires: b != 0, out_q != NULL, out_r != NULL, out_q != out_r
+// requires: !(a == INT_MIN && b == -1) (that division overflows int)
 // effects: mutates *out_q and *out_r
 void divmod(int a, int b, int *out_q, int *out_r) {
   assert(b != 0);
+  assert(!(a == INT_MIN && b == -1));
   assert(out_q != NULL);
   assert(out_r != NULL);
   assert(out_q != out_r);
@@ -140,14 +142,15 @@ void minmax3(int a, int b, int c, int *out_min, int *out_max) {
 And look at the **status-return idiom** in `safe_div`:
 
 ```c
-// safe_div(num, den, out_quot) computes num / den if den != 0.
-// Returns true and writes *out_quot on success; returns false and leaves
-// *out_quot untouched if den == 0.
+// safe_div(num, den, out_quot) computes num / den and returns true when
+// the division is safe; returns false and leaves *out_quot untouched if
+// den == 0 or (num == INT_MIN && den == -1), the one division that
+// overflows int.
 // requires: out_quot != NULL
 // effects: mutates *out_quot when returning true
 bool safe_div(int num, int den, int *out_quot) {
   assert(out_quot != NULL);
-  if (den == 0) {
+  if (den == 0 || (num == INT_MIN && den == -1)) {
     return false;
   }
   *out_quot = num / den;
@@ -158,6 +161,7 @@ bool safe_div(int num, int den, int *out_quot) {
 Why is `safe_div` so idiomatic in C?
 - Instead of crashing with division-by-zero or picking an ambiguous sentinel value like `-1` (what if `num / den` legitimately equals `-1`?!), `safe_div` keeps the success flag (`bool`) completely separate from the computed output (`*out_quot`).
 - Notice `assert(ans == 123)` after `safe_div(10, 0, &ans)` fails: good C functions promise not to touch `*out_quot` on failure.
+- The guard also covers `(num == INT_MIN && den == -1)`: `INT_MIN / -1` is the lone signed division whose quotient (`2,147,483,648`) exceeds `INT_MAX`, so it is Undefined Behavior on every platform. `safe_div(INT_MIN, -1, &ans)` returns `false` cleanly instead, and `divmod` blocks the same trap with its own `assert`.
 
 ---
 

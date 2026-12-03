@@ -54,6 +54,8 @@ int lqueue_size(const LQueue *q) {
 void lqueue_enqueue(LQueue *q, int val) {
   assert(q != NULL);
   struct qnode *node = malloc(sizeof(*node));
+  // Lesson convention: OOM aborts via assert (production ADTs report the
+  // failure with a bool instead, like dynvec_push in Unit 06)!
   assert(node != NULL);
   node->item = val;
   node->next = NULL;

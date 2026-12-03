@@ -2,9 +2,9 @@
 // Verified: clang -std=c99 -Wall -Wextra -Werror -pedantic
 
 #include <assert.h>
+#include <limits.h>
 #include <math.h>
 #include <stdbool.h>
-#include <stddef.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -58,14 +58,16 @@ double distance_origin(const Point *p) {
 
 // make_midpoint(a, b) demonstrates returning a struct value on the stack.
 // Unlike arrays, returning a struct by value is safe in C (no dangling ptr!).
+// Note: sums run in long long so (INT_MAX, INT_MAX) cannot overflow int.
 Point make_midpoint(Point a, Point b) {
-  Point mid = {(a.x + b.x) / 2, (a.y + b.y) / 2};
+  Point mid = {(int)(((long long)a.x + b.x) / 2),
+               (int)(((long long)a.y + b.y) / 2)};
   return mid;
 }
 
 // translate_point(p, dx, dy) mutates *p in place using the -> operator.
 // Notice p->x is identical to (*p).x.
-// requires: p != NULL
+// requires: p != NULL, p->x + dx and p->y + dy fit in int
 // effects: mutates *p
 void translate_point(Point *p, int dx, int dy) {
   assert(p != NULL);
@@ -74,11 +76,13 @@ void translate_point(Point *p, int dx, int dy) {
 }
 
 // segment_length(s) computes the length of a nested Segment struct.
+// Note: casting BEFORE subtracting keeps (INT_MIN, INT_MAX) endpoints
+// from overflowing int subtraction (which would be Undefined Behavior).
 // requires: s != NULL
 double segment_length(const Segment *s) {
   assert(s != NULL);
-  double dx = (double)(s->end.x - s->start.x);
-  double dy = (double)(s->end.y - s->start.y);
+  double dx = (double)s->end.x - (double)s->start.x;
+  double dy = (double)s->end.y - (double)s->start.y;
   return sqrt(dx * dx + dy * dy);
 }
 
@@ -110,6 +114,13 @@ int main(void) {
   assert(m.x == 4 && m.y == 6);
   translate_point(&p1, 2, -1);
   assert(p1.x == 5 && p1.y == 3);
+
+  // 2b. Extreme coordinates: 64-bit sums, no int overflow anywhere
+  Point top_right = {INT_MAX, INT_MAX};
+  Point mid_e = make_midpoint(top_right, top_right);
+  assert(mid_e.x == INT_MAX && mid_e.y == INT_MAX);
+  Segment span = {{INT_MIN, INT_MIN}, {INT_MAX, INT_MAX}};
+  assert(fabs(segment_length(&span) - 4294967295.0 * sqrt(2.0)) < 1e-3);
 
   // 3. Nested structs
   Segment seg = {{0, 0}, {6, 8}};

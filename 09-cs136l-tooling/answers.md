@@ -72,7 +72,7 @@ gdb ./demo
 ```sh
 valgrind --leak-check=full --show-leak-kinds=all --track-origins=yes ./prog
 ```
-Look for the final summary line: `All heap blocks were freed -- no leaks are possible` and `ERROR SUMMARY: 0 errors from 0 contexts`.
+A clean run ends its summary with exactly `All heap blocks were freed -- no leaks are possible` plus `ERROR SUMMARY: 0 errors from 0 contexts`.
 
 ---
 
@@ -137,5 +137,5 @@ int count_lines_in_text(const char *text) {
 }
 ```
 
-### Problem 10: Why `strtol("", &end, 10)` Tricks Naive Checks
-When `text` is `""` (empty string), `strtol` parses zero digits, returns `0`, and sets `end` to `text` (`&text[0]`). At `text[0]`, `*end` **is `'\0'`**, so testing only `if (*end != '\0')` would accept `""` as `0`! Always check `if (text[0] == '\0')` (or `if (end == text)`), just as `parse_strict_int` does.
+### Problem 10: Why `strtol` Needs Three Separate Checks
+When `text` is `""` (empty string), `strtol` parses zero digits, returns `0`, and sets `end` to `text` (`&text[0]`); `*end` **is `'\0'`**, so testing only `if (*end != '\0')` would accept `""` as `0`. Always check `if (text[0] == '\0')` (or `if (end == text)`) first. Trailing garbage (`"12xyz"`) fails the same `*end != '\0'` test because `strtol` stops at the `'x'`. Range validation needs the other two checks: set `errno = 0` before the call, then reject `errno == ERANGE` (overflow beyond `long`, e.g. `"99999999999999999999"`) and any `long` result outside `INT_MIN..INT_MAX` (e.g. `"2147483648"` on LP64 Linux, where `long` holds 64 bits but `int` holds 32). `-2147483648` passes because it equals `INT_MIN` exactly.

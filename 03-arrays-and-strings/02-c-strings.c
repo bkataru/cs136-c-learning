@@ -3,6 +3,7 @@
 
 #include <assert.h>
 #include <ctype.h>
+#include <limits.h>
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdio.h>
@@ -83,7 +84,7 @@ void to_uppercase_inplace(char *s) {
 }
 
 // parse_nonneg_int(s, out_val) converts decimal digits in s into *out_val.
-// Returns false if s is empty or contains non-digits.
+// Returns false if s is empty, holds a non-digit, or exceeds INT_MAX.
 // requires: s != NULL, out_val != NULL
 // effects: mutates *out_val when returning true
 bool parse_nonneg_int(const char *s, int *out_val) {
@@ -96,7 +97,11 @@ bool parse_nonneg_int(const char *s, int *out_val) {
     if (!isdigit((unsigned char)s[i])) {
       return false;
     }
-    acc = acc * 10 + (s[i] - '0');
+    int d = s[i] - '0';
+    if (acc > (INT_MAX - d) / 10) {
+      return false; // acc * 10 + d would overflow int (Undefined Behavior!)
+    }
+    acc = acc * 10 + d;
   }
   *out_val = acc;
   return true;
@@ -118,7 +123,7 @@ int main(void) {
   // 3. String comparison: NEVER use == to compare string contents!
   char copy1[10] = "hello";
   char copy2[10] = "hello";
-  assert(copy1 != copy2); // different addresses!
+  assert(&copy1[0] != &copy2[0]); // different addresses!
   assert(my_strcmp(copy1, copy2) == 0);
   assert(my_strcmp("apple", "banana") < 0);
   assert(my_strcmp("cat", "car") > 0);
@@ -142,6 +147,7 @@ int main(void) {
   assert(parse_nonneg_int("2027", &parsed) && parsed == 2027);
   assert(!parse_nonneg_int("12a4", &parsed));
   assert(!parse_nonneg_int("", &parsed));
+  assert(!parse_nonneg_int("99999999999", &parsed)); // overflow refused
 
   printf("02-c-strings.c: all assertions passed!\n");
   printf("msg=\"%s\", word=\"%s\", parsed=%d\n", msg, word, parsed);

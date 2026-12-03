@@ -17,6 +17,7 @@ char letter_grade(int score);
 // square(n) returns n * n.
 // requires: |n| <= 46340 so n * n fits in 32-bit signed int
 int square(int n) {
+  assert(n >= -46340 && n <= 46340);
   return n * n;
 }
 

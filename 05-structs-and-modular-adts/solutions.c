@@ -1,11 +1,11 @@
 // 05-structs-and-modular-adts/solutions.c
 // Test driver & struct problem solutions for Unit 05.
-// Compile: clang -std=c99 -Wall -Wextra -Werror -pedantic \
+// Compile: clang -std=c99 -Wall -Wextra -Werror -pedantic
 //          rat.c cqueue.c solutions.c
 
 #include <assert.h>
+#include <limits.h>
 #include <stdbool.h>
-#include <stddef.h>
 #include <stdio.h>
 #include "rat.h"
 #include "cqueue.h"
@@ -33,22 +33,26 @@ bool bset_remove(BoundedSet *s, int x);
 int eval_rpn_tokens(const int tokens[], int len, const bool is_op[]);
 
 // rect_area(r) returns width * height of *r.
-// requires: r != NULL, r->w >= 0, r->h >= 0
+// requires: r != NULL, r->w >= 0, r->h >= 0, r->w * r->h <= INT_MAX
 int rect_area(const Rect *r) {
   assert(r != NULL && r->w >= 0 && r->h >= 0);
+  assert((long long)r->w * r->h <= INT_MAX);
   return r->w * r->h;
 }
 
 // rects_overlap(a, b) returns true iff two axis-aligned rectangles share
 // positive intersection area (touching only on an edge does not count).
+// Edge sums run in long long so huge coordinates cannot overflow int.
 // requires: a != NULL, b != NULL, widths and heights >= 0
 bool rects_overlap(const Rect *a, const Rect *b) {
   assert(a != NULL && b != NULL);
   if (a->w == 0 || a->h == 0 || b->w == 0 || b->h == 0) {
     return false;
   }
-  bool x_overlap = (a->x < b->x + b->w) && (b->x < a->x + a->w);
-  bool y_overlap = (a->y < b->y + b->h) && (b->y < a->y + a->h);
+  bool x_overlap = (long long)a->x < (long long)b->x + b->w &&
+                   (long long)b->x < (long long)a->x + a->w;
+  bool y_overlap = (long long)a->y < (long long)b->y + b->h &&
+                   (long long)b->y < (long long)a->y + a->h;
   return x_overlap && y_overlap;
 }
 
@@ -123,7 +127,8 @@ bool bset_remove(BoundedSet *s, int x) {
 // eval_rpn_tokens(tokens, len, is_op) evaluates a Reverse Polish Notation
 // stream where is_op[i] is true when tokens[i] holds '+' or '*' or '-'.
 // Uses an internal stack array.
-// requires: len >= 1, expression is valid RPN
+// requires: len >= 1, expression is valid RPN, max operand stack depth
+//   <= 64, and every intermediate result fits in int
 int eval_rpn_tokens(const int tokens[], int len, const bool is_op[]) {
   assert(len >= 1 && tokens != NULL && is_op != NULL);
   int stk[64];
@@ -136,14 +141,17 @@ int eval_rpn_tokens(const int tokens[], int len, const bool is_op[]) {
       assert(top >= 2);
       int rhs = stk[--top];
       int lhs = stk[--top];
+      long long val;
       if (tokens[i] == '+') {
-        stk[top++] = lhs + rhs;
+        val = (long long)lhs + rhs;
       } else if (tokens[i] == '-') {
-        stk[top++] = lhs - rhs;
+        val = (long long)lhs - rhs;
       } else {
         assert(tokens[i] == '*');
-        stk[top++] = lhs * rhs;
+        val = (long long)lhs * rhs;
       }
+      assert(val >= INT_MIN && val <= INT_MAX);
+      stk[top++] = (int)val;
     }
   }
   assert(top == 1);
@@ -158,6 +166,13 @@ int main(void) {
   assert(rect_area(&r1) == 50);
   assert(rects_overlap(&r1, &r2));
   assert(!rects_overlap(&r1, &r3));
+  // Huge coordinates: long long edge sums refuse to overflow int
+  // (b->x + b->w would wrap past INT_MAX in plain int math!)
+  Rect big1 = {INT_MAX - 1, INT_MAX - 1, 5, 5};
+  Rect big2 = {INT_MAX - 3, INT_MAX - 3, 4, 4};
+  assert(rects_overlap(&big1, &big2));
+  Rect far_away = {INT_MIN, INT_MIN, 2, 2};
+  assert(!rects_overlap(&big1, &far_away));
 
   // Problem 5 & 6: Rat ADT (rat.h / rat.c)
   Rat half = rat_make(2, 4);
@@ -169,6 +184,13 @@ int main(void) {
   Rat prod = rat_mul(rat_make(3, -4), rat_make(2, 9));
   assert(prod.num == -1 && prod.den == 6);
   assert(rat_equal(rat_make(0, -7), rat_make(0, 5)));
+  // Overflow-hardened edges: long long math keeps every step exact
+  Rat tiny = rat_make(INT_MIN, 2); // reduces to -1073741824/1
+  assert(tiny.num == -1073741824 && tiny.den == 1);
+  Rat flip = rat_make(2, INT_MIN); // reduces to -1/1073741824
+  assert(flip.num == -1 && flip.den == 1073741824);
+  Rat twice = rat_add(rat_make(1, 46341), rat_make(1, 46341));
+  assert(twice.num == 2 && twice.den == 46341);
 
   // Problem 7 & 8: CircularQueue ADT (cqueue.h / cqueue.c)
   CircularQueue q;

@@ -26,6 +26,8 @@ In CS 135, `define-struct` bundled fields into one value and `local` hid private
 
 ## Verification
 
+`01-structs-and-typedef.c` calls `sqrt` from `<math.h>`: on Linux/macOS append `-lm` to its compile command (the repository `Makefile` does this automatically; Windows needs no extra flag). From the repository root, `make test` builds every unit's programs, runs them, and checks the 80-column style rule. To build and run just this unit on a POSIX shell:
+
 ```sh
 clang -std=c99 -Wall -Wextra -Werror -pedantic -g -fsanitize=address,undefined 01-structs-and-typedef.c -o /tmp/u5_01 && /tmp/u5_01
 clang -std=c99 -Wall -Wextra -Werror -pedantic -g -fsanitize=address,undefined stack.c 02-adt-demo.c -o /tmp/u5_02 && /tmp/u5_02
@@ -36,4 +38,4 @@ clang -std=c99 -Wall -Wextra -Werror -pedantic -g -fsanitize=address,undefined r
 
 `struct` · `typedef` · compound assignment copy · `.` vs `->` (`(*p).field`) · struct padding & alignment · `#ifndef` include guard · interface (`.h`) vs implementation (`.c`) · `static` internal linkage · separate compilation (`.o` object files) · ADT invariants · ring buffer wraparound · forward declaration & opaque type preview
 
-**Next:** Unit 06 (`06-dynamic-memory/`) adds `malloc` and `free`, unlocking true heap-allocated opaque ADTs whose internal fields disappear completely from `.h` files.
+**Next:** Unit 06 (`06-dynamic-memory/`) adds `malloc` and `free`, which lets you hide struct fields behind opaque pointers: heap-allocated ADTs whose internal fields disappear completely from `.h` files.

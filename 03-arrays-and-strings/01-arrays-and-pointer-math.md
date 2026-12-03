@@ -10,13 +10,13 @@ By the end of this lesson you can:
 2. Explain **array-to-pointer decay** and why `sizeof(a)` lies inside a function parameter.
 3. Translate any array expression `a[i]` into pointer arithmetic `*(a + i)` and compute pointer difference `q - p`.
 4. Iterate arrays cleanly with half-open pointer ranges `[begin, end)`.
-5. Explain why 2D arrays require the column count (`const int m[][MATRIX_COLS]`) in parameter signatures.
+5. Explain why 2D arrays require the column count (`int m[][MATRIX_COLS]`) in parameter signatures.
 
 ---
 
 ## 1. Contiguous Layout and Partial Initialization
 
-In Racket, a list of 5 numbers is 5 scattered `cons` boxes linked by pointers. In C, `int arr[5] = {10, 20, 30};` allocates **one uninterrupted block** of $5 \times 4 = 20$ bytes right inside `main`'s stack frame:
+In Racket, a list of 5 numbers is 5 scattered `cons` boxes linked by pointers. In C, `int arr[5] = {10, 20, 30};` allocates **one uninterrupted block** of $5 \times \text{sizeof(int)}$ bytes (20 bytes on systems with 4-byte `int`s) right inside `main`'s stack frame:
 
 ```text
 Address:   0x1000     0x1004     0x1008     0x100C     0x1010
@@ -177,7 +177,7 @@ To turn `m[r][c]` into a 1D offset, C computes `r * COLS + c`. That formula need
 // Notice the column bound MATRIX_COLS MUST be known at compile time so C
 // computes row stride = MATRIX_COLS * sizeof(int).
 // requires: rows >= 0 && rows <= MATRIX_COLS, (rows == 0 || m != NULL)
-int sum_matrix_diagonal(const int m[][MATRIX_COLS], int rows) {
+int sum_matrix_diagonal(int m[][MATRIX_COLS], int rows) {
   assert(rows >= 0 && rows <= MATRIX_COLS);
   assert(rows == 0 || m != NULL);
   int total = 0;
@@ -188,7 +188,18 @@ int sum_matrix_diagonal(const int m[][MATRIX_COLS], int rows) {
 }
 ```
 
+This helper takes `int m[][MATRIX_COLS]` without `const` on purpose:
+ISO C99 (before C23) has no implicit conversion that adds `const`
+inside a pointer-to-array parameter, so `const int (*)[MATRIX_COLS]`
+refuses the plain `int (*)[MATRIX_COLS]` that a mutable argument like
+`int grid[2][MATRIX_COLS]` decays to, and `-Werror` rejects the call.
+C99 2D array helpers therefore omit `const`; if you keep `const` in
+the signature, declare the argument array `const` at the call site
+too, so the two pointer types match exactly.
+
 Notice `&grid[1][0] - &grid[0][0] == MATRIX_COLS` in `main` proves row-major adjacency empirically!
+
+The `rows <= MATRIX_COLS` requirement is not red tape: `m[i][i]` reads column `i` as well as row `i`, and column `i` only exists when `i < MATRIX_COLS`, so a grid with more rows than columns would send the diagonal walk past the end of each row into garbage (or out of the array entirely).
 
 ---
 

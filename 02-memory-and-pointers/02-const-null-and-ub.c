@@ -2,6 +2,7 @@
 // Verified: clang -std=c99 -Wall -Wextra -Werror -pedantic
 
 #include <assert.h>
+#include <limits.h>
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdio.h>
@@ -24,9 +25,11 @@ int read_plus_offset(const int *p, int offset) {
 // divide_with_opt_rem(a, b, out_rem) returns a / b and optionally writes the
 // remainder if out_rem is non-NULL.
 // requires: b != 0
+// requires: !(a == INT_MIN && b == -1) (that division overflows int)
 // effects: mutates *out_rem when out_rem != NULL
 int divide_with_opt_rem(int a, int b, int *out_rem) {
   assert(b != 0);
+  assert(!(a == INT_MIN && b == -1));
   if (out_rem != NULL) {
     *out_rem = a % b;
   }

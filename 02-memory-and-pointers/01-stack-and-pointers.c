@@ -2,6 +2,7 @@
 // Verified: clang -std=c99 -Wall -Wextra -Werror -pedantic
 
 #include <assert.h>
+#include <limits.h>
 #include <stdbool.h>
 #include <stdio.h>
 
@@ -32,9 +33,11 @@ void swap(int *pa, int *pb) {
 
 // divmod(a, b, out_q, out_r) computes quotient and remainder via pointers.
 // requires: b != 0, out_q != NULL, out_r != NULL, out_q != out_r
+// requires: !(a == INT_MIN && b == -1) (that division overflows int)
 // effects: mutates *out_q and *out_r
 void divmod(int a, int b, int *out_q, int *out_r) {
   assert(b != 0);
+  assert(!(a == INT_MIN && b == -1));
   assert(out_q != NULL);
   assert(out_r != NULL);
   assert(out_q != out_r);
@@ -59,14 +62,15 @@ void minmax3(int a, int b, int c, int *out_min, int *out_max) {
   *out_max = hi;
 }
 
-// safe_div(num, den, out_quot) computes num / den if den != 0.
-// Returns true and writes *out_quot on success; returns false and leaves
-// *out_quot untouched if den == 0.
+// safe_div(num, den, out_quot) computes num / den and returns true when
+// the division is safe; returns false and leaves *out_quot untouched if
+// den == 0 or (num == INT_MIN && den == -1), the one division that
+// overflows int.
 // requires: out_quot != NULL
 // effects: mutates *out_quot when returning true
 bool safe_div(int num, int den, int *out_quot) {
   assert(out_quot != NULL);
-  if (den == 0) {
+  if (den == 0 || (num == INT_MIN && den == -1)) {
     return false;
   }
   *out_quot = num / den;
@@ -121,6 +125,8 @@ int main(void) {
   // 6. Status return + out-parameter idiom
   int ans = 123;
   assert(!safe_div(10, 0, &ans));
+  assert(ans == 123);
+  assert(!safe_div(INT_MIN, -1, &ans));
   assert(ans == 123);
   assert(safe_div(20, 4, &ans));
   assert(ans == 5);

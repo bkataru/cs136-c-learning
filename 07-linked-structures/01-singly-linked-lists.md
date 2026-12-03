@@ -65,6 +65,9 @@ int llist_length(const LList *lst) {
   return count;
 }
 
+// llist_sum(lst) returns the sum of every item in lst.
+// requires: lst != NULL, the sum of elements fits in int
+// time: O(n)
 int llist_sum(const LList *lst) {
   assert(lst != NULL);
   int total = 0;

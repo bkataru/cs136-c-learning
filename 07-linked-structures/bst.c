@@ -64,6 +64,8 @@ static struct bst_node *insert_node(struct bst_node *n, int key,
                                     bool *added) {
   if (n == NULL) {
     struct bst_node *leaf = malloc(sizeof(*leaf));
+    // Lesson convention: OOM aborts via assert (production ADTs report the
+    // failure with a bool instead, like dynvec_push in Unit 06)!
     assert(leaf != NULL);
     leaf->key = key;
     leaf->left = NULL;

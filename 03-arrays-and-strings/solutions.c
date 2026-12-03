@@ -16,7 +16,7 @@ const char *my_strchr(const char *s, char target);
 void trim_trailing_spaces(char *s);
 void caesar_cipher(char *s, int shift);
 int count_words(const char *s);
-int matrix_trace(const int m[][4], int n);
+int matrix_trace(int m[][4], int n);
 
 // array_minmax(a, len, out_min, out_max) finds min and max of a[0..len-1].
 // requires: len >= 1, a != NULL, out_min != NULL, out_max != NULL,
@@ -120,8 +120,8 @@ const char *my_strchr(const char *s, char target) {
   return (target == '\0') ? s : NULL;
 }
 
-// trim_trailing_spaces(s) removes trailing whitespace (' ' or '\t' or '\n')
-// by moving the '\0' terminator left in O(|s|) time.
+// trim_trailing_spaces(s) removes trailing whitespace per isspace by
+// moving the '\0' terminator left in O(|s|) time.
 // requires: s != NULL
 // effects: mutates s
 void trim_trailing_spaces(char *s) {
@@ -173,7 +173,7 @@ int count_words(const char *s) {
 
 // matrix_trace(m, n) returns the sum of main diagonal entries m[i][i].
 // requires: 0 <= n <= 4, (n == 0 || m != NULL)
-int matrix_trace(const int m[][4], int n) {
+int matrix_trace(int m[][4], int n) {
   assert(n >= 0 && n <= 4 && (n == 0 || m != NULL));
   int sum = 0;
   for (int i = 0; i < n; ++i) {

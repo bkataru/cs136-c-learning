@@ -4,6 +4,7 @@
 
 #include "dynvec.h"
 #include <assert.h>
+#include <limits.h>
 #include <stddef.h>
 #include <stdlib.h>
 
@@ -59,19 +60,25 @@ void dynvec_set(DynVec *v, int idx, int val) {
   v->data[idx] = val;
 }
 
-void dynvec_push(DynVec *v, int val) {
+bool dynvec_push(DynVec *v, int val) {
   assert(v != NULL);
   if (v->len == v->cap) {
+    if (v->cap > INT_MAX / 2) {
+      return false; // doubling would overflow the int capacity
+    }
     int new_cap = v->cap * 2;
     // Safe realloc idiom: assign to tmp BEFORE overwriting v->data so if
     // realloc returns NULL we do not lose the only pointer to old data!
     int *tmp = realloc(v->data, (size_t)new_cap * sizeof(*tmp));
-    assert(tmp != NULL);
+    if (tmp == NULL) {
+      return false; // v keeps its old buffer, len, and cap: still valid!
+    }
     v->data = tmp;
     v->cap = new_cap;
   }
   v->data[v->len] = val;
   ++v->len;
+  return true;
 }
 
 int dynvec_pop(DynVec *v) {

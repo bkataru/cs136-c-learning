@@ -57,10 +57,10 @@ void destroy_pair_broken(DynVec *v) {
 ## Part B: Coding Problems
 
 ### Problem 4: `iota_alloc` *(easy)*
-Write `int *iota_alloc(int start, int count)` (`requires: count >= 0`) allocating and returning `[start, start + 1, ..., start + count - 1]`. Return `NULL` cleanly when `count == 0`.
+Write `int *iota_alloc(int start, int count)` (`requires: count >= 0`, and `start + count - 1` must fit in `int`) allocating and returning `[start, start + 1, ..., start + count - 1]`. Return `NULL` cleanly when `count == 0`.
 
 ### Problem 5: `concat_arrays` *(easy)*
-Write `int *concat_arrays(const int a[], int na, const int b[], int nb)` allocating and returning a fresh array containing all `na` elements of `a` followed by all `nb` elements of `b`. Return `NULL` if `na + nb == 0`.
+Write `int *concat_arrays(const int a[], int na, const int b[], int nb)` (`requires: na >= 0, nb >= 0`, and `na + nb` must not overflow `int`) allocating and returning a fresh array containing all `na` elements of `a` followed by all `nb` elements of `b`. Return `NULL` if `na + nb == 0`.
 
 ### Problem 6: `str_join` *(medium)*
 Write `char *str_join(const char *const words[], int count, const char *sep)` joining `words[0..count-1]` on the heap with separator `sep` between adjacent words (`""` allocated on the heap when `count == 0`). Compute the exact total byte length first so you allocate **once** in $O(\text{total output length})$ time!

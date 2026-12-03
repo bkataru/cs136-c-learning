@@ -5,7 +5,6 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdio.h>
-#include <string.h>
 
 int count_occurrences_sorted(const int a[], int len, int target);
 int integer_sqrt_bsearch(int n);

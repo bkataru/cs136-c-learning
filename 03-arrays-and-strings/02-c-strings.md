@@ -47,7 +47,7 @@ Confusing `'\0'` (byte zero, string end) with `'0'` (ASCII code 48, printed digi
   assert(my_strlen(buf) == 5);
 ```
 
-- `const char *lit = "Waterloo";`: `"Waterloo"` lives in **read-only** static memory. Trying to write `lit[0] = 'w'` triggers a segmentation fault! Always mark literal pointers `const char *`.
+- `const char *lit = "Waterloo";`: `"Waterloo"` lives in **read-only** static memory. Trying to write `lit[0] = 'w'` is Undefined Behavior (usually crashing with a segmentation fault on modern systems). Always mark literal pointers `const char *`.
 - `char buf[20] = "CS136";`: allocates 20 mutable bytes on the stack, copies `'C','S','1','3','6','\0'` into the first 6 bytes, and zeros the remaining 14 bytes. Notice `sizeof(buf)` is `20` (buffer capacity), while `my_strlen(buf)` is `5` (active characters before `'\0'`).
 
 ---
@@ -80,7 +80,7 @@ Look at `copy1` and `copy2` in `02-c-strings.c`:
   // 3. String comparison: NEVER use == to compare string contents!
   char copy1[10] = "hello";
   char copy2[10] = "hello";
-  assert(copy1 != copy2); // different addresses!
+  assert(&copy1[0] != &copy2[0]); // different addresses!
   assert(my_strcmp(copy1, copy2) == 0);
   assert(my_strcmp("apple", "banana") < 0);
   assert(my_strcmp("cat", "car") > 0);
@@ -161,7 +161,7 @@ Characters in C are small integers (`'a' == 97`, `'A' == 65`, `'0' == 48`). Beca
 
 ```c
 // parse_nonneg_int(s, out_val) converts decimal digits in s into *out_val.
-// Returns false if s is empty or contains non-digits.
+// Returns false if s is empty, holds a non-digit, or exceeds INT_MAX.
 // requires: s != NULL, out_val != NULL
 // effects: mutates *out_val when returning true
 bool parse_nonneg_int(const char *s, int *out_val) {
@@ -174,12 +174,18 @@ bool parse_nonneg_int(const char *s, int *out_val) {
     if (!isdigit((unsigned char)s[i])) {
       return false;
     }
-    acc = acc * 10 + (s[i] - '0');
+    int d = s[i] - '0';
+    if (acc > (INT_MAX - d) / 10) {
+      return false; // acc * 10 + d would overflow int (Undefined Behavior!)
+    }
+    acc = acc * 10 + d;
   }
   *out_val = acc;
   return true;
 }
 ```
+
+Look closely at the guard `acc > (INT_MAX - d) / 10`: appending one more digit `d` to a value of `acc` computes `acc * 10 + d`, and that expression overflows a 32-bit `int` (Undefined Behavior!) precisely when `acc` has already climbed past `(INT_MAX - d) / 10`. Returning `false` there keeps `parse_nonneg_int("99999999999", &parsed)` a clean `false` instead of a silent garbage value or a sanitizer abort.
 
 And look at the `(unsigned char)` cast inside `isdigit((unsigned char)s[i])` and `toupper((unsigned char)s[i])` in `to_uppercase_inplace`:
 

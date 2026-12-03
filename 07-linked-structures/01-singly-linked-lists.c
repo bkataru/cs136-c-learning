@@ -28,6 +28,8 @@ void llist_reverse_inplace(LList *lst);
 
 static struct lnode *make_node(int val, struct lnode *next) {
   struct lnode *node = malloc(sizeof(*node));
+  // Lesson convention: OOM aborts via assert (production ADTs report the
+  // failure with a bool instead, like dynvec_push in Unit 06)!
   assert(node != NULL);
   node->item = val;
   node->next = next;
@@ -70,6 +72,9 @@ int llist_length(const LList *lst) {
   return count;
 }
 
+// llist_sum(lst) returns the sum of every item in lst.
+// requires: lst != NULL, the sum of elements fits in int
+// time: O(n)
 int llist_sum(const LList *lst) {
   assert(lst != NULL);
   int total = 0;

@@ -2,6 +2,7 @@
 // Verified: clang -std=c99 -Wall -Wextra -Werror -pedantic
 
 #include <assert.h>
+#include <limits.h>
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -9,7 +10,7 @@
 int factorial_rec(int n);
 int factorial_iter(int n);
 long long fib_iter(int n);
-int sum_up_to(int n);
+long long sum_up_to(int n);
 int count_evens_before_neg(const char *stream);
 void print_multiplication_row(int r, int cols);
 
@@ -54,12 +55,12 @@ long long fib_iter(int n) {
 }
 
 // sum_up_to(n) computes 1 + 2 + ... + n using a while loop.
-// requires: n >= 0
+// requires: 0 <= n <= 10000000 (the sum needs 64-bit long long, not int)
 // Note: for very large n (e.g. 1000000), recursion risks stack overflow
 // in C because C99 does not guarantee tail-call optimization (TCO).
-int sum_up_to(int n) {
-  assert(n >= 0);
-  int total = 0;
+long long sum_up_to(int n) {
+  assert(n >= 0 && n <= 10000000);
+  long long total = 0;
   int i = 1;
   while (i <= n) {
     total += i;
@@ -94,10 +95,13 @@ int count_evens_before_neg(const char *stream) {
 }
 
 // print_multiplication_row(r, cols) prints r*1 r*2 ... r*cols on one line.
-// requires: cols >= 1
+// requires: 1 <= cols <= 10000
+// requires: -100000 <= r <= 100000, which keeps every printed r * c
+// inside int and keeps r above INT_MIN
 // effects: writes to stdout
 void print_multiplication_row(int r, int cols) {
-  assert(cols >= 1);
+  assert(cols >= 1 && cols <= 10000);
+  assert(r >= -100000 && r <= 100000);
   for (int c = 1; c <= cols; ++c) {
     if (c > 1) {
       printf(" ");
@@ -124,6 +128,7 @@ int main(void) {
   // 3. Large loop sum (safe from stack overflow)
   assert(sum_up_to(0) == 0);
   assert(sum_up_to(100) == 5050);
+  assert(sum_up_to(1000000) == 500000500000LL);
 
   // 4. scanf / sscanf item-count checking and sentinel termination
   assert(count_evens_before_neg("2 5 8 10 -1 4 6") == 3);
@@ -135,6 +140,7 @@ int main(void) {
   print_multiplication_row(7, 5);
 
   printf("02-io-loops-and-recursion.c: all assertions passed!\n");
-  printf("F(50)=%lld, 12!=%d\n", fib_iter(50), factorial_iter(12));
+  printf("F(50)=%lld, sum_up_to(1000000)=%lld, 12!=%d\n",
+         fib_iter(50), sum_up_to(1000000), factorial_iter(12));
   return 0;
 }
