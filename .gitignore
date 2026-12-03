@@ -1,0 +1,14 @@
+.DS_Store
+compiled/
+build/
+*.exe
+*.out
+*.o
+*.obj
+*.pdb
+*.ilk
+*.dSYM/
+*~
+*.bak
+\#*
+.\#

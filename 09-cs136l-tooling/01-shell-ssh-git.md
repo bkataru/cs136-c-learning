@@ -1,0 +1,109 @@
+# 09-01: Unix Shell, Streams, SSH, and Git
+
+## Learning Goals
+
+By the end of this lesson you can:
+
+1. Navigate directories, inspect files, and chain Unix tools using pipes (`|`) and redirection (`<`, `>`, `2>`).
+2. Run black-box C tests automatically by feeding `.in` files and comparing outputs with `diff`.
+3. Connect to UW's student Linux servers over SSH and copy files securely with `scp`.
+4. Track multi-file C projects in Git cleanly while keeping compiled binaries out of history with `.gitignore`.
+
+---
+
+## 1. Essential `bash` Navigation and Text Utilities
+
+Whether you work locally (macOS Terminal, Linux, or Windows Git Bash / WSL) or SSH into Waterloo's `linux.student.cs.uwaterloo.ca`, the same core shell commands drive everything:
+
+| Command | Purpose | Example |
+|---|---|---|
+| `pwd` | Print current working directory | `pwd` |
+| `ls -la` | List all files (including hidden `.gitignore`, sizes, permissions) | `ls -la` |
+| `cd <dir>` | Change directory (`..` parent, `~` home) | `cd 05-structs-and-modular-adts` |
+| `mkdir -p` | Create nested directories without failing if present | `mkdir -p tests/unit1` |
+| `cat` / `less` | Print file / page through long file (`q` quits `less`) | `less 01-hash-tables.md` |
+| `head` / `tail` | First or last lines (`-n 20`) | `head -n 20 stack.h` |
+| `grep -n` | Search regex with line numbers (`-r` recursive) | `grep -rn "malloc" .` |
+| `wc -l` | Count lines (or words `-w`, bytes `-c`) | `wc -l *.c *.h` |
+| `sort` / `uniq` | Sort lines / collapse adjacent duplicates | `sort names.txt \| uniq -c` |
+
+Note on spaces in filenames: avoid spaces in source filenames (`my_prog.c`, not `my prog.c`). If a path contains spaces, wrap it in quotes (`cd "COMP sessions"`).
+
+---
+
+## 2. Standard Streams, Redirection, and `diff` Black-Box Testing
+
+Every C program starts with three open streams managed by `<stdio.h>`:
+- **`stdin` (fd 0):** standard input (keyboard by default, read by `scanf` / `getchar` / `fgets`).
+- **`stdout` (fd 1):** standard output (screen by default, written by `printf`).
+- **`stderr` (fd 2):** standard error (unbuffered diagnostic channel, written by `fprintf(stderr, ...)` and `assert`).
+
+Separating `stdout` from `stderr` matters because redirecting output to a file (`./prog > out.txt`) sends *only* `stdout` into `out.txt`, leaving error messages visible on your screen (use `2> err.txt` to capture `stderr`, or `> all.txt 2>&1` to capture both).
+
+### The CS 136 automated test loop (`<` and `diff`)
+
+Instead of manually typing test inputs at the keyboard 15 times after every edit, store inputs in `test1.in` and expected output in `test1.expect`, then let the shell verify exact byte-for-byte equality:
+
+```sh
+./my_prog < test1.in > actual.out
+diff -u test1.expect actual.out
+echo "diff exit code: $?"
+```
+
+- `diff -u` prints nothing and sets exit code `$?` to `0` if and only if every single character (including trailing spaces and final `\n`!) matches identically.
+- If `$?` is `1`, `diff -u` highlights `-expected` vs `+actual` lines so you catch trailing spaces immediately.
+- Chaining with `&&` (`clang ... && ./my_prog < test1.in > actual.out && diff -u test1.expect actual.out`) aborts automatically at the very first failure!
+
+---
+
+## 3. SSH and UW Student Linux (`linux.student.cs.uwaterloo.ca`)
+
+Wait: why test on Waterloo's Linux environment even if your laptop compiles fine?
+Because different operating systems differ in subtle C ways:
+- Windows `clang` uses MSVC headers (`_CRT_SECURE_NO_WARNINGS` on `scanf`/`strcpy`), while UW's grading environment uses Linux GCC/Clang + `glibc` + Valgrind (`detect_leaks` works natively on Linux!).
+- Some undefined behaviors (like reading uninitialized stack garbage) accidentally look "okay" on macOS ARM64 and crash immediately on UW x86_64 Linux!
+
+Core remote commands (replace `<userid>` with your WatIAM username):
+
+```sh
+ssh <userid>@linux.student.cs.uwaterloo.ca
+scp -r ./a05 <userid>@linux.student.cs.uwaterloo.ca:~/cs136/
+```
+
+Tip: set up an SSH key pair (`ssh-keygen -t ed25519` and `ssh-copy-id <userid>@linux.student.cs.uwaterloo.ca`) or an `~/.ssh/config` host alias `Host uw` so connecting takes two words (`ssh uw`) instead of retyping the full domain every week.
+
+---
+
+## 4. Git Workflow for C Projects
+
+Never email zip folders `v1`, `v2_final`, `v2_final_ACTUALLY_FIXED` to yourself or lose working code right before a deadline. Git tracks snapshots cleanly:
+
+```sh
+git init -b main
+git status                 # always inspect BEFORE git add!
+git diff                   # see exact line-by-line edits since last commit
+git add stack.h stack.c Makefile
+git commit -m "Implement bounded Stack ADT with full assert suite"
+git log --oneline -5
+```
+
+### Always ignore build artifacts (`.gitignore`)
+
+Executables (`*.exe`, `*.out`, `a.out`), object files (`*.o`), and debugger folders (`*.dSYM/`) are machine-specific binary artifacts rebuilt by `make`. Keep them out of Git right from Commit 1:
+
+```gitignore
+*.o
+*.exe
+*.out
+*.dSYM/
+build/
+```
+
+---
+
+## Gotchas Checklist
+
+1. **Running `git add .` before creating `.gitignore`:** Commits compiled binaries and `.o` bloat into repository history. Add `.gitignore` first, then run `git status` before staging!
+2. **Writing `prog > file.txt` and forgetting to compare with `diff`:** Visually skimming terminal output misses invisible trailing spaces (`"32 \n"` vs `"32\n"`) that fail auto-graders.
+3. **Writing error messages to `stdout` (`printf("error\n")`) instead of `stderr` (`fprintf(stderr, "error\n")`):** Pollutes piped output streams when callers redirect `stdout`.
+4. **Testing only on Windows/macOS and submitting unseen to UW:** Always run a final compile + Valgrind pass on UW Linux before submission.
