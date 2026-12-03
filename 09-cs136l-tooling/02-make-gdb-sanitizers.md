@@ -100,6 +100,28 @@ Four rules every `Makefile` follows:
 
 ---
 
+## 2b. The C Preprocessor (`-E`, `#define`, `-D`)
+
+Before the C compiler parses a single function, the **preprocessor (`cpp`)** performs pure textual substitution on lines starting with `#`:
+- `#include <stdio.h>` pastes the contents of that header straight into your translation unit; `#ifndef HEADER_H ... #endif` include guards (Unit 05) stop repeated inclusion.
+- `#define MATRIX_COLS 3` replaces every occurrence of token `MATRIX_COLS` with `3` (which is how CS 136 sizes arrays without illegal VLAs!).
+- `#ifdef DEBUG ... #endif` compiles blocks conditionally; toggle from the command line with `-DDEBUG` (`clang -DDEBUG ...`) without editing source files.
+- Run `clang -E file.c` to inspect the exact preprocessed C source after all `#include` and `#define` expansions.
+
+**The macro-parentheses trap:** Because `#define` is dumb token pasting rather than typed evaluation, missing parentheses silently break operator precedence!
+
+```text
+#define BAD_SEVEN 3 + 4
+#define GOOD_SEVEN (3 + 4)
+
+int x = BAD_SEVEN * 2;    // expands to: 3 + 4 * 2 == 11 (NOT 14!)
+int y = GOOD_SEVEN * 2;   // expands to: (3 + 4) * 2 == 14
+```
+
+Wrap both every parameter (`((x) * (x))`) and the whole macro expansion in parentheses, or better yet, prefer `static inline` C99 functions over function-like macros so you avoid double-evaluation bugs like `MAX(i++, j)`.
+
+---
+
 ## 3. Debugging with GDB (Stop Guessing with `printf`)
 
 Compile with `-g` (debug symbols mapping machine instructions back to `.c` source lines and variable names), then launch `gdb ./my_prog`:
@@ -124,9 +146,9 @@ Habit to break: instead of staring at a `Segmentation fault` wondering which poi
 ## 4. Sanitizers (`-fsanitize=address,undefined`) vs. Valgrind
 
 Compile every test build locally with `-g -fsanitize=address,undefined`:
-- **AddressSanitizer (ASan)** traps out-of-bounds array/heap indexing, heap use-after-free, and double free on the exact offending instruction with a readable stack trace! Stack use-after-return detection is opt-in at runtime: launch with `ASAN_OPTIONS=detect_stack_use_after_return=1`.
+- **AddressSanitizer (ASan)** traps out-of-bounds array/heap indexing, heap use-after-free, and double free on the exact offending instruction with a readable stack trace! Stack use-after-return detection is enabled by default on Linux in LLVM 15+ (and current UW Linux servers), while on Windows, macOS, and older Clang/GCC builds you enable it with `ASAN_OPTIONS=detect_stack_use_after_return=1`.
 - **UndefinedBehaviorSanitizer (UBSan)** reports signed integer overflow (`INT_MAX + 1`), shift-past-width, division by zero, and misaligned/null pointer dereferences by printing a diagnostic while the program keeps running; it aborts only when you add `-fno-sanitize-recover=all` (or `-fsanitize-trap`, which traps without linking the runtime).
-- **Valgrind (on UW Linux: `valgrind --leak-check=full --show-leak-kinds=all ./prog`):** runs unmodified binaries under an instrumented CPU to report every single unfreed heap allocation (`definitely lost`, `indirectly lost`) at program exit. ASan has no LeakSanitizer (leak counting) support on Windows, so run your final leak sweep under Valgrind on UW Linux (`linux.student.cs.uwaterloo.ca`)! On Linux 6.12+ kernels (including WSL2), GCC 12's ASan/LSan can crash at startup with a segfault before `main`; the standard workaround is `setarch x86_64 -R ./prog`, which disables ASLR for that one run.
+- **Valgrind (on UW Linux: `valgrind --leak-check=full --show-leak-kinds=all ./prog`):** runs unmodified binaries under an instrumented CPU to report every single unfreed heap allocation (`definitely lost`, `indirectly lost`) at program exit. ASan has no LeakSanitizer (leak counting) support on Windows, so run your final leak sweep under Valgrind on UW Linux (`linux.student.cs.uwaterloo.ca`)! On distros/kernels that raised ASLR entropy to `vm.mmap_rnd_bits=32` (Linux 6.6+ / Ubuntu 24.04, including WSL2), older libasan / pre-LLVM-17 runtimes can segfault before `main`; prefer `sudo sysctl -w vm.mmap_rnd_bits=28` (persisted via `/etc/sysctl.d/`), or run one binary with `setarch $(uname -m) -R ./prog` (which disables ASLR for that run). LLVM 17+ and current GCC runtimes handle 32-bit ASLR entropy natively.
 
 ---
 
@@ -139,4 +161,4 @@ Compile every test build locally with `-g -fsanitize=address,undefined`:
 
 ## Fun Hook
 
-In 1947, Grace Hopper's team taped a real moth out of the Harvard Mark II relay into their logbook ("first actual case of bug being found"). Almost eighty years later, C programmers still call `gdb` a *debugger*, except instead of a moth in a relay, `bt` usually reveals `cur == 0x0` in `lqueue_dequeue` on line 74.
+In 1947, Grace Hopper's team taped a real moth out of a Harvard Mark II relay into their logbook with the joke "First actual case of bug being found" (the word "bug" itself dates back at least to Edison in the 1870s). Almost eighty years later, C programmers still call `gdb` a *debugger*, except instead of a moth in a relay, `bt` usually reveals `cur == 0x0` in `lqueue_dequeue` on line 74.

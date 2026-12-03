@@ -73,7 +73,7 @@ Read pointer declarations right-to-left around the `*`:
 4. **Uninitialized stack locals:** Local variables hold garbage until assigned.
 5. **Dangling stack pointer:** Never return `&local_var`; its frame vanishes on `return`.
 6. **Array decay amnesia:** `sizeof(arr)` inside a function gives pointer size (`8` on 64-bit), not array length. Pass `len`.
-7. **Missing `'\0'`:** A `char` array without a null terminator is not a C string; `strlen` walks out of bounds.
+7. **Missing `'\0'`:** A `char` array without a null terminator is not a C string; `strlen` walks out of bounds. Watch `strncpy(dst, src, n)` too: it writes no `'\0'` if `strlen(src) >= n` (force `dst[n - 1] = '\0';` or use a bounded helper).
 8. **Signed integer overflow:** `INT_MAX + 1` is UB in C99 (unlike wraparound). Use `long long` for spikes or `lo + (hi - lo) / 2` for binary search midpoints.
 9. **Side effects inside `assert(...)`:** `NDEBUG` strips `assert` in release builds; never put `scanf` or mutations inside `assert`.
 10. **Leaks, double-free, and use-after-free:** Every `malloc`/`calloc` needs one `free`, and `free(p)` does **not** clear `p`: explicitly write `p = NULL;` afterward so accidental re-use or double-free fails safely.

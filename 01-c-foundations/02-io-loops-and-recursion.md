@@ -189,6 +189,24 @@ int count_evens_before_neg(const char *stream) {
 
 Look at how `if (end == cursor) { break; }` mirrors `scanf != 1`: if `strtol` cannot parse a digit (like `"not_a_number"`), `end` stays equal to `cursor` and the loop exits cleanly instead of spinning forever!
 
+### UW CS 136 course headers (`cs136.h` and `cs136-trace.h`)
+
+In the first weeks of Waterloo's CS 136, assignments include `"cs136.h"`, which bundles standard headers plus course helpers `read_int()` (returns the next integer from input, or the constant `READ_INT_FAIL` on invalid input/EOF) and tracing macros like `trace_int(x)` (writes debug output to a separate trace stream so it never breaks `stdout` diffs):
+
+```text
+#include "cs136.h"
+
+void twice_all(void) {
+  const int val = read_int();
+  if (READ_INT_FAIL != val) {
+    printf("%d\n", 2 * val);
+    twice_all();
+  }
+}
+```
+
+Mid-term (around Week 4 / A04), CS 136 drops `cs136.h` in favor of `"cs136-trace.h"`, which keeps only the `trace_*` macros and requires you to `#include <stdio.h>` and check `scanf(...) == 1` directly as taught above. Learning `scanf`/`strtol` right here means both styles feel immediate.
+
 ---
 
 ## 4. Testing with `<assert.h>` and the `NDEBUG` Trap

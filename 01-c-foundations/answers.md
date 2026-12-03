@@ -180,7 +180,7 @@ double newton_sqrt_iter(double x, double tol) {
 }
 ```
 
-Handling `x == 0.0` early avoids computing `0.0 / 0.0` (`NaN`), and starting at `max(x, 1.0)` keeps initial guesses reasonable for both huge and fractional `x` (`0.25`). Compare with Unit 07 of `htdp-racket-learning`: in BSL/ISL, Newton's method stayed in exact fractions (`577/408`); in C, `double` computes fast IEEE 754 floating-point approximations instead.
+Handling `x == 0.0` early avoids computing `0.0 / 0.0` (`NaN`), and starting at `max(x, 1.0)` keeps initial guesses reasonable for both huge and fractional `x` (`0.25`). Compare with Unit 07 of `cs135-htdp-racket-learning`: in BSL/ISL, Newton's method stayed in exact fractions (`577/408`); in C, `double` computes fast IEEE 754 floating-point approximations instead.
 
 ### Problem 8: `fib_iter`
 

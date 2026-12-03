@@ -12,3 +12,5 @@ build/
 *.bak
 \#*
 .\#
+__pycache__/
+*.pyc

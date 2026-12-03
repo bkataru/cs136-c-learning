@@ -9,7 +9,7 @@ ifeq ($(OS),Windows_NT)
 else
   LM := -lm
   EXE :=
-  # On Linux 6.12+ / WSL2, disable ASLR per-run so ASan/LSan works cleanly
+  # On Linux 6.6+ / WSL2 (vm.mmap_rnd_bits=32), disable ASLR per-run for older ASan/LSan runtimes
   RUN_PREFIX := $(shell command -v setarch >/dev/null 2>&1 && echo "setarch $$(uname -m) -R")
 endif
 

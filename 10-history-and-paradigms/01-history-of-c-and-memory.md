@@ -58,13 +58,13 @@ Early 1960s programs put giant arrays in global variables shared across every fi
 
 Two landmark papers solved this:
 1. **David Parnas (1972), *"On the Criteria to Be Used in Decomposing Systems into Modules"*:** Parnas argued you should hide *changeable design decisions* (such as whether a queue uses a circular array or a linked list) behind a stable public interface. That is literally why Unit 05 put contracts in `stack.h` and kept representation inside `stack.c`.
-2. **Barbara Liskov (1974), CLU and Abstract Data Types (ADTs):** Liskov formalized the idea that a data type is defined by **its public operations and behavioral invariants**, NOT its internal fields (`typedef struct dynvec DynVec;` in Unit 06!).
+2. **Barbara Liskov (1974), Abstract Data Types (and CLU, 1975-1977):** Liskov and Stephen Zilles formalized the idea that a data type is defined by **its public operations and behavioral invariants**, NOT its internal fields (`typedef struct dynvec DynVec;` in Unit 06!), and Liskov's group realized it in the CLU language.
 
 ---
 
 ## 5. Tony Hoare: Quicksort (1961) and the Billion-Dollar Mistake (1965)
 
-At Moscow State University in 1959-1960, **Tony Hoare** worked on machine translation of Russian into English, where sorting huge dictionary-lookup lists demanded a fast in-place sort. Back in England in 1960-1961, he designed and implemented **Quicksort** on a **British Elliott 803** computer (still the backbone of fast $O(n \log n)$ in-place sorting today). In 1965, while designing the type system for ALGOL W, Hoare also introduced the **null reference (`NULL`)** simply because it was easy to implement in the compiler, calling it decades later his "billion-dollar mistake." Every `assert(p != NULL);` in CS 136 exists because `NULL` can sneak into any pointer variable unless contracts and assertions block it.
+At Moscow State University in 1959-1960, **Tony Hoare** worked on machine translation of Russian into English, where sorting the words of each sentence before magnetic-tape dictionary lookup demanded a fast in-place sort, and where he invented **Quicksort**. Back in England from August 1960, he first implemented Shell's new sort as an Elliott 803 library subroutine, then implemented his own method on the **British Elliott 803** (winning his boss's sixpence bet) and published it as Algorithm 64 in CACM in 1961 (still the backbone of fast $O(n \log n)$ in-place sorting today). In 1965, while designing the type system for ALGOL W, Hoare also introduced the **null reference (`NULL`)** simply because it was easy to implement in the compiler, calling it decades later his "billion-dollar mistake." Every `assert(p != NULL);` in CS 136 exists because `NULL` can sneak into any pointer variable unless contracts and assertions block it.
 
 ---
 
@@ -77,7 +77,7 @@ At Moscow State University in 1959-1960, **Tony Hoare** worked on machine transl
 | 1965 | Hoare introduces `NULL` pointer in ALGOL W | Unit 02 (`assert(p != NULL)`) |
 | 1969-1973 | Thompson & Ritchie build Unix and C at Bell Labs | Units 01-09 (`clang`, pointers, `malloc`) |
 | 1972 | Parnas publishes "Information Hiding" | Unit 05 (`.h` / `.c` boundaries) |
-| 1974 | Liskov defines ADTs in CLU | Units 05-08 (`DynVec`, `LQueue`, `BST`, `HashSet`) |
+| 1974 | Liskov & Zilles define ADTs (implemented in CLU, 1975-1977) | Units 05-08 (`DynVec`, `LQueue`, `BST`, `HashSet`) |
 | 1978 | Kernighan & Ritchie publish K&R C | Standard C idioms & `"hello, world"` |
 | 1989 / 1999 | ANSI C89 & ISO C99 standards | Prototypes, `<stdbool.h>`, `-std=c99` |
 

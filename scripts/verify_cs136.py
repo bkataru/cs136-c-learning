@@ -51,6 +51,7 @@ def get_fences(md_path, langs=("c", "h", "racket")):
     lines = md_path.read_text(encoding="utf-8").splitlines()
     in_f = False
     fence_tok = ""
+    fence_start = 0
     lang = None
     cur = []
     out = []
@@ -59,17 +60,20 @@ def get_fences(md_path, langs=("c", "h", "racket")):
         if not in_f:
             if stripped.startswith("```") or stripped.startswith("~~~"):
                 fence_tok = stripped[:3]
+                fence_start = idx
                 lang = stripped[3:].strip()
                 in_f = True
                 cur = []
             continue
         if stripped.startswith(fence_tok):
             if lang in langs:
-                out.append((lang, idx - len(cur), cur))
+                out.append((lang, fence_start + 1, cur))
             in_f = False
             cur = []
         else:
             cur.append(ln)
+    if in_f and lang in langs:
+        out.append((lang, fence_start + 1, cur))
     return out
 
 
@@ -117,10 +121,12 @@ def check_text_hygiene(path, root_dir):
     if path.suffix == ".md":
         in_f = False
         fence_tok = ""
+        fence_start = 0
         for i, ln in enumerate(lines, 1):
             stripped = ln.lstrip()
             if not in_f and (stripped.startswith("```") or stripped.startswith("~~~")):
                 fence_tok = stripped[:3]
+                fence_start = i
                 in_f = True
                 continue
             if in_f and stripped.startswith(fence_tok):
@@ -135,6 +141,9 @@ def check_text_hygiene(path, root_dir):
                 if m:
                     print(f"  [AI]   {rel}:{i} ({m.group(0)}): {ln.strip()[:80]}")
                     errs += 1
+        if in_f:
+            print(f"  [FENCE] {rel}:{fence_start} unterminated code fence")
+            errs += 1
         errs += check_links(path, root_dir)
     return errs
 

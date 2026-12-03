@@ -10,8 +10,8 @@ Passing **CS 136L** is required on the CS 135/136 route before you can take **CS
 
 | File | What it is | Verify |
 |---|---|---|
-| `01-shell-ssh-git.md` | Lesson 1: `bash` navigation, streams & pipes, `diff` black-box testing, SSH to `linux.student.cs.uwaterloo.ca`, Git workflow | Practice in terminal |
-| `02-make-gdb-sanitizers.md` | Lesson 2: `argc`/`argv` & `stderr`, `Makefile` rules/tabs, `gdb` commands, `-fsanitize=address,undefined` vs Valgrind | Read alongside `.c` |
+| `01-shell-ssh-git.md` | Lesson 1: `bash` navigation, globbing vs `grep -E`, streams & `diff` testing, VS Code Remote-SSH & Marmoset, Git workflow | Practice in terminal |
+| `02-make-gdb-sanitizers.md` | Lesson 2: `argc`/`argv` & `stderr`, `Makefile` rules/tabs, C preprocessor (`#define`, `-E`, `-D`), `gdb`, ASan vs Valgrind | Read alongside `.c` |
 | `02-debug-and-args.c` | Verified Lesson 2 C99 program (`argc`/`argv` strict parsing + exit codes) | Compile and pass CLI args |
 | `assignments.md` | 10 tasks: 6 hands-on CLI/Git/Make/GDB drills + 4 C99 CLI-utility problems (no solutions) | Attempt in shell & editor |
 | `answers.md` | Complete command sequences, `Makefile` template, and verified C solutions | Check after attempting |
@@ -31,4 +31,4 @@ clang -std=c99 -Wall -Wextra -Werror -pedantic -g -fsanitize=address,undefined s
 
 ## Key Terms Checklist
 
-Standard streams (`stdin`, `stdout`, `stderr`) · redirection (`<`, `>`, `2>`) · pipes (`|`) · `diff -u` black-box testing · exit status (`$?`) · SSH & `scp` · `git status` / `diff` / `add` / `commit` · `.gitignore` · `Makefile` tab rule · `$@`, `$^`, `$<` · `gdb` (`break`, `next`, `step`, `print`, `backtrace`) · `argc` & `argv` · ASan/UBSan vs Valgrind
+Standard streams (`stdin`, `stdout`, `stderr`) · redirection (`<`, `>`, `2>`) · pipes (`|`) · globbing vs `grep -E` · `diff -u` black-box testing · exit status (`$?`) · SSH, VS Code Remote-SSH & Marmoset · `git status` / `diff` / `add` / `commit` · `.gitignore` · `Makefile` tab rule & C preprocessor (`#define`, `-E`, `-D`) · `$@`, `$^`, `$<` · `gdb` (`break`, `next`, `step`, `print`, `backtrace`) · `argc` & `argv` · ASan/UBSan vs Valgrind

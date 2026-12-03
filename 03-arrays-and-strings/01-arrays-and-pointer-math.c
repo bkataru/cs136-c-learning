@@ -35,6 +35,9 @@ int array_sum(const int a[], int len) {
 // time: O(end - begin)
 int array_sum_ptr(const int *begin, const int *end) {
   assert((begin == NULL && end == NULL) || (begin != NULL && end != NULL));
+  if (begin == NULL) {
+    return 0;
+  }
   assert(begin <= end);
   int total = 0;
   for (const int *p = begin; p < end; ++p) {

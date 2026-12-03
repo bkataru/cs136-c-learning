@@ -29,6 +29,23 @@ Whether you work locally (macOS Terminal, Linux, or Windows Git Bash / WSL) or S
 
 Note on spaces in filenames: avoid spaces in source filenames (`my_prog.c`, not `my prog.c`). If a path contains spaces, wrap it in quotes (`cd "COMP sessions"`).
 
+### Globbing vs. Extended Regular Expressions (`grep -E`)
+
+Shell **globbing** expands wildcard patterns into matching filenames *before* a command runs, whereas **extended regular expressions (`grep -E`)** match patterns inside file text. Quote regex arguments in single quotes (`'...'`) so `bash` passes them literally to `grep` instead of expanding globs against your directory!
+
+| Feature | Shell Globbing (`ls`, `rm`, `cp`) | Extended Regex (`grep -E`) |
+|---|---|---|
+| Any single character | `?` (`test?.in`) | `.` (`a.b`) |
+| Zero or more repetitions | `*` (any characters: `*.c`) | `*` (repeat *previous* atom: `[0-9]*`) |
+| Character class / negated | `[abc]` / `[!0-9]` | `[abc]` / `[^0-9]` |
+| Alternation / grouping | `{*.c,*.h}` (brace expansion) | `(foo\|bar)` |
+| Line anchors | - | `^` (start), `$` (end) |
+
+```sh
+ls 0[1-3]-*/*.c                     # glob: shell expands matching filenames
+grep -En "^int [a-z_]+\(" *.c       # regex: single quotes protect ^ ( ) + from bash
+```
+
 ---
 
 ## 2. Standard Streams, Redirection, and `diff` Black-Box Testing
@@ -72,6 +89,14 @@ scp -r ./a05 <userid>@linux.student.cs.uwaterloo.ca:~/cs136/
 
 Tip: set up an SSH key pair (`ssh-keygen -t ed25519` and `ssh-copy-id <userid>@linux.student.cs.uwaterloo.ca`) or an `~/.ssh/config` host alias `Host uw` so connecting takes two words (`ssh uw`) instead of retyping the full domain every week.
 
+### VS Code Remote-SSH and Marmoset Submissions
+
+UW CS 136 retired its old Seashell browser IDE and recommends connecting **Visual Studio Code** via the **Remote - SSH** extension directly to `linux.student.cs.uwaterloo.ca`, so you edit, compile with `clang`, and run `gdb`/`valgrind` straight on the Linux grading target.
+
+Assignments are submitted and auto-graded on **Marmoset** (`marmoset.student.cs.uwaterloo.ca`). Remember two Marmoset habits:
+- **Public tests** run immediately on submit (unlimited attempts) and confirm your code compiles and passes basic checks; never treat green public tests as "finished".
+- **Release and secret tests** check boundary cases, trailing whitespace via strict `diff`, memory leaks under Valgrind, and style constraints (<= 80 characters per line). Always run your own `.in`/`.expect` tests and Valgrind locally on Linux before trusting your final submission.
+
 ---
 
 ## 4. Git Workflow for C Projects
@@ -101,10 +126,10 @@ build/
 
 ### Branching & Remote Collaboration
 
-Local commits become real collaboration once a remote repository (GitHub or UW's `gitlab.student.cs.uwaterloo.ca`) joins the picture:
+Local commits become real collaboration once a remote repository (GitHub or UW's `git.uwaterloo.ca` GitLab server, where course-practice repos must remain private) joins the picture:
 
 ```sh
-git clone ssh://git@gitlab.student.cs.uwaterloo.ca/<userid>/a05.git
+git clone ssh://git@git.uwaterloo.ca/<userid>/a05.git   # UW GitLab (keep repo private!)
 git remote -v               # list the fetch/push URLs git knows about
 git branch                  # list local branches (* marks the current one)
 git switch -c fix-leak      # create branch fix-leak and move onto it

@@ -212,6 +212,7 @@ Why cast to `unsigned char` before calling `<ctype.h>` helpers? On platforms whe
 2. **Checking `if (strcmp(a, b))` expecting equality:** Remember `strcmp` returns **`0`** on equal strings (falsy in C!). Write `strcmp(a, b) == 0`.
 3. **Mutating a string literal:** `char *p = "hi"; p[0] = 'H';` crashes on modern systems because string literals reside in read-only memory. Use `char p[] = "hi";` when mutating.
 4. **Calling `strlen(s)` inside a `for` loop condition:** Turns an $O(n)$ string scan into $O(n^2)$! Test `s[i] != '\0'` directly, or cache `len` once before the loop.
+5. **The `strncpy` missing-null trap:** Standard `strncpy(dst, src, n)` stops after copying `n` bytes and writes **no `'\0'`** when `strlen(src) >= n`, leaving `dst` un-terminated. Either force `dst[n - 1] = '\0';` after `strncpy` or use a capacity-checked helper like `my_strcpy_bounded`.
 
 ## Fun Hook
 

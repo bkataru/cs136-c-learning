@@ -29,6 +29,7 @@ Index:     arr[0]     arr[1]     arr[2]     arr[3]     arr[4]
 Two rules from `01-arrays-and-pointer-math.c`:
 1. If you provide fewer initializers than slots (`{10, 20, 30}` for size `5`), C zero-fills the remaining slots (`arr[3] == 0`, `arr[4] == 0`). So `int arr[5] = {0};` zeros the whole array cleanly. Leave off `= ...` (`int arr[5];`) and every slot holds stack garbage!
 2. In the frame where `arr` was declared as an array, `sizeof(arr)` equals the full byte count: `5 * sizeof(int) == 20`.
+3. **UW CS 136 VLA ban:** Although C99 allows Variable Length Arrays whose size is a runtime variable (`int a[n];`), CS 136 forbids VLAs because they cannot be statically checked or safely resized and risk silent stack overflow. Always size stack arrays with a compile-time constant or a `#define` macro (`#define MATRIX_COLS 3`); use `malloc` (Unit 06) when the size depends on runtime input.
 
 ---
 
@@ -105,6 +106,9 @@ Because `arr + 5` (one element *past* the last valid slot `arr[4]`) is explicitl
 // time: O(end - begin)
 int array_sum_ptr(const int *begin, const int *end) {
   assert((begin == NULL && end == NULL) || (begin != NULL && end != NULL));
+  if (begin == NULL) {
+    return 0;
+  }
   assert(begin <= end);
   int total = 0;
   for (const int *p = begin; p < end; ++p) {

@@ -25,7 +25,7 @@ s:    | 'a' | 'b' | 'c' | '\0' | '\0' | '\0' | '\0' | '\0' |
 3. Setting `s[1] = '\0'` truncates the C string to `"a"`: `strlen(s) == 1`, while `s[2]` is still `'c'` sitting invisibly past the terminator!
 
 ### Problem 3: Three String Bugs
-1. `char buf[4] = "Hi, ";` has no room for the terminator: `"Hi, "` needs 5 bytes (`'H','i',',',' ','\0'`) but the array holds only 4, so C99 stores the four visible characters and silently drops the `'\0'`. `buf` is then not a valid C string, and any `strlen(buf)` or append walks off the end into neighboring stack bytes (the exact bug `my_strcpy_bounded`'s `len + 1 > cap` check exists to prevent).
+1. `char buf[4] = "Hi, ";` has no room for the terminator: `"Hi, "` needs 5 bytes (`'H','i',',',' ','\0'`) but the array holds only 4, so C99 stores the four visible characters and silently drops the `'\0'`. `buf` is then not a valid C string, and any `strlen(buf)` or append walks off the end into neighboring stack bytes (the exact bug `my_strcpy_bounded`'s `len + 1 > cap` check exists to prevent). Note: Clang accepts this exact-fit initializer quietly under C99, whereas GCC 15+ under `-Wall -Werror` rejects it at compile time with `-Werror=unterminated-string-initialization`.
 2. `name == "Aaron"` compares pointer addresses instead of string characters! Fix: `strcmp(name, "Aaron") == 0`.
 3. `char *tag = "cs136"; tag[0] = 'C';` attempts to mutate a read-only string literal (**Undefined Behavior** / segfault). Fix: `char tag[] = "cs136";` (and mark literal pointers `const char *`).
 
